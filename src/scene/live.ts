@@ -15,6 +15,7 @@ export const live = {
   fog: keyframes[0].fog,
   flow: keyframes[0].flow,
   stations: keyframes[0].stations,
+  green: keyframes[0].green,
   logo: { ...keyframes[0].logo },
   time: 0,
 };
@@ -63,6 +64,7 @@ export function updateLive(dt: number, instant = false) {
   live.fog += (lerp(a.fog, b.fog, t) - live.fog) * k;
   live.flow += (lerp(a.flow, b.flow, t) - live.flow) * k;
   live.stations += (lerp(a.stations, b.stations, t) - live.stations) * k;
+  live.green += (lerp(a.green, b.green, t) - live.green) * k;
   const l = live.logo;
   l.scale += (lerp(a.logo.scale, b.logo.scale, t) - l.scale) * k;
   l.x += (lerp(a.logo.x, b.logo.x, t) - l.x) * k;

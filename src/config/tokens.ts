@@ -46,6 +46,10 @@ export const sceneColors = {
   street: '#10161E',
   house: '#3A5068',
   roof: '#24384D',
+  greenRoof: '#4E8F5B', // Gründächer (Schwammstadt)
+  groundGreenTint: '#B8E0C0', // Tönung des Bodens, wenn die Stadt grün wird
+  tree: '#3E9A5C',
+  trunk: '#4A3A2C',
   rain: '#CFE6F7',
   flow: colors.brandLight,
   station: colors.accent,

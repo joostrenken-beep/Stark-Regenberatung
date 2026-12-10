@@ -157,7 +157,7 @@ export function Logo3D() {
       .addScaledVector(tmp.right, ox * vw)
       .addScaledVector(tmp.up, oy * vh + Math.sin(t * 0.8) * 0.12);
     g.quaternion.copy(cam.quaternion);
-    const size = scale * (portrait ? vw * 0.22 : vh * 0.3);
+    const size = scale * (portrait ? vw * 0.17 : vh * 0.3);
     g.scale.setScalar(size);
     // Maus-Reaktion, weich nachgezogen
     const k = 1 - Math.exp(-dt * 4);

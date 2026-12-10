@@ -15,17 +15,19 @@ export function Hero({ staticMode }: { staticMode: boolean }) {
               <Logo size={88} />
             </div>
           )}
-          <p className="eyebrow" data-hero-fade>
-            {hero.eyebrow}
-          </p>
-          <h1 id="start-title">
-            {brand.claim.map((line, i) => (
+          <h1 id="start-title" aria-label={brand.name}>
+            {hero.titleLines.map((line, i) => (
               <span key={i}>{line}</span>
             ))}
           </h1>
           <p className="lead" data-hero-fade>
             {hero.intro}
           </p>
+          <ul className="topic-list" aria-label={hero.topicsLabel} data-hero-fade>
+            {hero.topics.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
           <div className="hero-actions" data-hero-fade>
             <a
               className="btn btn-primary"

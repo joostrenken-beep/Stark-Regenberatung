@@ -8,6 +8,11 @@ export function Contact() {
   const l = contact.detailLabels;
   return (
     <Chapter id="kontakt" className="contact">
+      <p className="closing-claim" data-reveal>
+        {contact.closingClaim.map((l) => (
+          <span key={l}>{l}</span>
+        ))}
+      </p>
       <div className="chapter-inner contact-grid">
         <div className="panel" data-reveal>
           <Eyebrow id="kontakt">{contact.eyebrow}</Eyebrow>

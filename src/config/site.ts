@@ -17,8 +17,15 @@ export const assets = {
   logo2d: [`${base}assets/logo-mark.png`, `${base}assets/logo.svg`, `${base}assets/logo.png`],
   /** komplettes Logo mit Schriftzug (z. B. für Drucksachen/Unterseiten) */
   logoFull: `${base}assets/logo-full.png`,
+  /** Bildschirmfoto des Starkregen-Spiegels */
+  spiegelScreenshot: `${base}assets/starkregen-spiegel.jpg`,
   /** Optionales Teamfoto für „Über uns“ – null = kein Bild */
   aboutImage: null as string | null,
+};
+
+/** Externe Links */
+export const links = {
+  starkregenSpiegel: 'https://joostrenken-beep.github.io/starkregen-spiegel/',
 };
 
 export const pages = {
@@ -33,8 +40,10 @@ export const chapters = [
   { id: 'himmel', title: chapterTitles.storm },
   { id: 'weg-des-wassers', title: chapterTitles.path },
   { id: 'leistungen', title: chapterTitles.services },
+  { id: 'schwammstadt', title: chapterTitles.sponge },
   { id: 'rolle', title: chapterTitles.role },
   { id: 'arbeitsweise', title: chapterTitles.process },
+  { id: 'starkregen-spiegel', title: chapterTitles.spiegel },
   { id: 'leitfaden', title: chapterTitles.guide },
   { id: 'ueber-uns', title: chapterTitles.about },
   { id: 'kontakt', title: chapterTitles.contact },

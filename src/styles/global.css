@@ -383,12 +383,11 @@ main {
 .hero h1 span {
   display: block;
 }
-.hero h1 span:last-child {
-  color: var(--color-brand-light);
+.hero h1 {
+  font-size: clamp(2.4rem, 1rem + 6.5vw, 6.2rem);
 }
-.hero h1 span:last-child em {
-  font-style: normal;
-  color: var(--color-accent);
+.hero h1 span:first-child {
+  color: var(--color-brand-light);
 }
 .hero-actions {
   display: flex;
@@ -892,4 +891,109 @@ body.presenting .site-header:focus-within {
     margin: 0 auto;
     display: block;
   }
+}
+
+/* Hero-Themen */
+.topic-list {
+  list-style: none;
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.topic-list li {
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-panel-border);
+  background: rgba(5, 20, 42, 0.5);
+  font-size: 0.9rem;
+}
+.topic-list li:nth-child(3),
+.topic-list li:nth-child(4) {
+  border-color: rgba(61, 220, 132, 0.55);
+  color: var(--color-accent);
+}
+
+/* Schwammstadt */
+.panel-green {
+  border-color: rgba(61, 220, 132, 0.35);
+}
+.panel-green .service-icon {
+  color: var(--color-accent);
+}
+.green-grid {
+  list-style: none;
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+/* Starkregen-Spiegel */
+.spiegel-grid {
+  display: grid;
+  gap: var(--space-lg);
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .spiegel-grid {
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+}
+.fact-list {
+  margin: var(--space-sm) 0;
+  padding-left: 1.2rem;
+}
+.fact-list li {
+  margin-bottom: 0.35rem;
+}
+.fact-list li::marker {
+  color: var(--color-accent);
+}
+.disclaimer {
+  font-size: 0.9rem;
+  color: #ffd27a;
+  border-left: 3px solid #ffd27a;
+  padding-left: 0.75rem;
+}
+.phone-frame {
+  margin: 0 auto;
+  width: min(300px, 80vw);
+}
+.phone-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 28px;
+  border: 6px solid #0d1b2e;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--color-panel-border);
+}
+.phone-frame figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Abschluss-Claim im Kontakt */
+.closing-claim {
+  text-align: center;
+  font: 700 clamp(1.4rem, 1rem + 2vw, 2.4rem) / 1.15 var(--font-display);
+  letter-spacing: -0.01em;
+  margin: 0 auto var(--space-lg);
+}
+.closing-claim span {
+  display: inline-block;
+  margin: 0 0.3em;
+}
+.closing-claim span:last-child {
+  color: var(--color-accent);
+}
+
+/* Schwammstadt etwas länger, damit das Grünwerden beim Lesen sichtbar ist */
+.sponge {
+  min-height: 170vh;
+  min-height: 170svh;
 }

@@ -67,7 +67,7 @@ export default function Experience({ tier }: { tier: 'high' | 'low' }) {
         />
         <CameraRig />
         <Atmosphere />
-        <Town houses={q.houses} />
+        <Town houses={q.houses} trees={q.trees} />
         <Water reflection={q.reflection} />
         <Layer1>
           <Rain count={q.rainDrops} />

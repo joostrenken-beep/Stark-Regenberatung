@@ -5,7 +5,9 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <span>{footer.copyright}</span>
-      <span className="muted">{brand.region}</span>
+      <span className="muted">
+        {footer.tagline} · {brand.region}
+      </span>
       <nav aria-label="Rechtliches">
         <ul>
           <li>

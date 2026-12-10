@@ -11,6 +11,8 @@ import { Storm } from './chapters/Storm';
 import { WaterPath } from './chapters/WaterPath';
 import { Services } from './chapters/Services';
 import { Role } from './chapters/Role';
+import { Sponge } from './chapters/Sponge';
+import { Spiegel } from './chapters/Spiegel';
 import { Process } from './chapters/Process';
 import { GuideTeaser } from './chapters/GuideTeaser';
 import { About } from './chapters/About';
@@ -54,8 +56,10 @@ export default function App() {
         <Storm />
         <WaterPath />
         <Services />
+        <Sponge />
         <Role />
         <Process />
+        <Spiegel />
         <GuideTeaser />
         <About />
         <Contact />

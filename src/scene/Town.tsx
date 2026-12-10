@@ -16,7 +16,16 @@ function rng(seed: number) {
   };
 }
 
+const greenRoof = new THREE.Color(sceneColors.greenRoof);
+const roofBase = new THREE.Color(sceneColors.roof);
+const groundTintGreen = new THREE.Color(sceneColors.groundGreenTint);
+const white = new THREE.Color('#ffffff');
+
 function Terrain() {
+  const mat = useRef<THREE.MeshLambertMaterial>(null);
+  useFrame(() => {
+    mat.current?.color.copy(white).lerp(groundTintGreen, live.green);
+  });
   const geo = useMemo(() => {
     const g = new THREE.PlaneGeometry(520, 520, 200, 200);
     g.rotateX(-Math.PI / 2);
@@ -40,7 +49,7 @@ function Terrain() {
   }, []);
   return (
     <mesh geometry={geo}>
-      <meshLambertMaterial vertexColors />
+      <meshLambertMaterial ref={mat} vertexColors />
     </mesh>
   );
 }
@@ -48,6 +57,10 @@ function Terrain() {
 function Houses({ count }: { count: number }) {
   const bodies = useRef<THREE.InstancedMesh>(null);
   const roofs = useRef<THREE.InstancedMesh>(null);
+  const roofMat = useRef<THREE.MeshLambertMaterial>(null);
+  useFrame(() => {
+    roofMat.current?.color.copy(roofBase).lerp(greenRoof, live.green * 0.85);
+  });
   const roofGeo = useMemo(() => {
     const g = new THREE.CylinderGeometry(1, 1, 1, 3, 1);
     g.rotateZ(Math.PI / 2); // First entlang x
@@ -94,7 +107,76 @@ function Houses({ count }: { count: number }) {
         <meshLambertMaterial color={sceneColors.house} />
       </instancedMesh>
       <instancedMesh ref={roofs} args={[roofGeo, undefined, count]}>
-        <meshLambertMaterial color={sceneColors.roof} />
+        <meshLambertMaterial ref={roofMat} color={sceneColors.roof} />
+      </instancedMesh>
+    </>
+  );
+}
+
+/** Schwammstadt: Bäume und Grünzüge wachsen mit live.green */
+function Trees({ count }: { count: number }) {
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  const trunks = useRef<THREE.InstancedMesh>(null);
+  const last = useRef(-1);
+  const spots = useMemo(() => {
+    const r = rng(11);
+    const out: { x: number; y: number; z: number; s: number; d: number }[] = [];
+    let guard = 0;
+    while (out.length < count && guard++ < count * 40) {
+      const x = (r() - 0.5) * 80;
+      const z = 22 - r() * 190;
+      const ax = Math.abs(x);
+      if (ax < 4.4 && z > -112) continue; // Straße
+      if (ax > 5.6 && ax < 18 && z > -112 && z < 13) continue; // Häuser
+      const y = terrainHeight(x, z);
+      if (y < 0.12) continue; // nicht im See
+      // d: Verzögerung, damit die Bäume nacheinander wachsen (Grünzug am Fließweg zuerst)
+      const nearFlow = Math.abs(x - flowX(z)) < 9 ? 0 : 0.35;
+      out.push({ x, y, z, s: 0.7 + r() * 0.8, d: nearFlow + r() * 0.3 });
+    }
+    return out;
+  }, [count]);
+  const geos = useMemo(() => {
+    const crown = new THREE.IcosahedronGeometry(1, 1);
+    crown.scale(1.1, 1.35, 1.1);
+    crown.translate(0, 2.2, 0);
+    const trunk = new THREE.CylinderGeometry(0.12, 0.18, 1.2, 6);
+    trunk.translate(0, 0.6, 0);
+    return { crown, trunk };
+  }, []);
+  const m = useMemo(() => new THREE.Matrix4(), []);
+  const q = useMemo(() => new THREE.Quaternion(), []);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const sc = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(() => {
+    const g = live.green;
+    if (!crowns.current || !trunks.current) return;
+    const visible = g > 0.01;
+    crowns.current.visible = trunks.current.visible = visible;
+    if (!visible || Math.abs(g - last.current) < 0.004) return;
+    last.current = g;
+    spots.forEach((p, i) => {
+      const t = Math.min(1, Math.max(0, (g - p.d) / 0.35));
+      const e = t * t * (3 - 2 * t);
+      const s = Math.max(0.0001, e * p.s);
+      v.set(p.x, p.y - 0.1, p.z);
+      sc.set(s, s, s);
+      m.compose(v, q, sc);
+      crowns.current!.setMatrixAt(i, m);
+      trunks.current!.setMatrixAt(i, m);
+    });
+    crowns.current.instanceMatrix.needsUpdate = true;
+    trunks.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <>
+      <instancedMesh ref={crowns} args={[geos.crown, undefined, spots.length]} frustumCulled={false}>
+        <meshLambertMaterial color={sceneColors.tree} flatShading />
+      </instancedMesh>
+      <instancedMesh ref={trunks} args={[geos.trunk, undefined, spots.length]} frustumCulled={false}>
+        <meshLambertMaterial color={sceneColors.trunk} />
       </instancedMesh>
     </>
   );
@@ -233,11 +315,12 @@ function Stations() {
   );
 }
 
-export function Town({ houses }: { houses: number }) {
+export function Town({ houses, trees }: { houses: number; trees: number }) {
   return (
     <group>
       <Terrain />
       <Houses count={houses} />
+      <Trees count={trees} />
       <FlowPaths />
       <Stations />
     </group>

@@ -36,10 +36,12 @@ export const ui = {
   chapterLabel: 'Kapitel',
 };
 
-/** Kapitel 1 – Hero */
+/** Kapitel 1 – Hero (Claim und Tagline stehen bewusst erst im Kontaktbereich bzw. Footer) */
 export const hero = {
-  eyebrow: 'Innovative Ideen für die Wasserwirtschaft',
-  intro: 'Beratung für Siedlungswasserwirtschaft. Schwerpunkt Regenwasser und Starkregen.',
+  titleLines: ['stark!', 'Regenberatung'],
+  intro: 'Beratung für Siedlungswasserwirtschaft. Für Kommunen und Behörden in Bremen und Niedersachsen.',
+  topics: ['Regenwasser', 'Starkregen', 'Schwammstadt', 'Entwässerungskonzepte', 'Innovation'],
+  topicsLabel: 'Themen',
   cta: 'Gespräch vereinbaren',
 };
 
@@ -98,7 +100,50 @@ export const services = {
   ],
 };
 
-/** Kapitel 5 – Die Rolle */
+/** Kapitel 5 – Schwammstadt & grüne Themen */
+export const sponge = {
+  eyebrow: 'Schwammstadt',
+  title: 'Die Stadt als Schwamm.',
+  intro: 'Wasser nicht nur ableiten. Halten, versickern, verdunsten, nutzen. Grün ist Infrastruktur.',
+  items: [
+    {
+      id: 'schwammstadt',
+      title: 'Schwammstadt',
+      text: 'Gründächer, Mulden, Bäume und offene Flächen nehmen Regen auf. Das entlastet Kanäle und kühlt die Stadt.',
+    },
+    {
+      id: 'entwaesserungskonzepte',
+      title: 'Entwässerungskonzepte',
+      text: 'Konzepte, die Kanal, Oberfläche und Grün zusammendenken. Für Bestand und Neubaugebiete.',
+    },
+    {
+      id: 'innovation',
+      title: 'Innovation',
+      text: 'Neue Werkzeuge, offene Daten, digitale Anwendungen. Damit Entscheidungen schneller und besser werden.',
+    },
+  ],
+};
+
+/** Kapitel 8 – Projekt Starkregen-Spiegel (Angaben aus dem Projekt-README / der App) */
+export const spiegel = {
+  eyebrow: 'Projekt',
+  title: 'Starkregen-Spiegel.',
+  text: 'Adresse eingeben. Sehen, wie Oberflächenwasser bei Starkregen über und um das Grundstück fließt, wo es sich sammelt und wie hoch es an der Hauswand stehen könnte.',
+  facts: [
+    'Gebiet: Stadt Osterholz-Scharmbeck, 147 km²',
+    'Regen-Szenarien von 30 bis 80 mm in einer Stunde (KOSTRA-DWD-2020)',
+    'Grundstücks-Steckbrief mit Selbstschutz-Tipps und PDF-Export',
+    'Web-App für Handy und Desktop',
+  ],
+  disclaimer: 'Orientierungshilfe – keine amtliche Starkregengefahrenkarte, keine Haftung.',
+  cta: 'Starkregen-Spiegel öffnen',
+  ctaHint: '(öffnet die App in einem neuen Tab)',
+  kommunen: 'Interesse an einem Starkregen-Spiegel für Ihre Kommune? Sprechen Sie uns an.',
+  imageAlt: 'Bildschirmfoto des Starkregen-Spiegels auf dem Handy: Karte von Osterholz-Scharmbeck mit blau eingefärbten Fließwegen und Wasseransammlungen, Adresssuche und Regler für die Regenmenge.',
+  imageCredit: 'Kartengrundlage: basemap.de © BKG, DGM1/ALKIS © LGLN (dl-de/by-2-0)',
+};
+
+/** Kapitel 6 – Die Rolle */
 export const role = {
   eyebrow: 'Die Rolle',
   title: 'Das Bindeglied.',
@@ -117,7 +162,7 @@ export const role = {
   },
 };
 
-/** Kapitel 6 – Arbeitsweise (3 bis 5 Schritte) */
+/** Kapitel 7 – Arbeitsweise (3 bis 5 Schritte) */
 export const process = {
   eyebrow: 'Arbeitsweise',
   title: 'So arbeiten wir.',
@@ -130,7 +175,7 @@ export const process = {
   ],
 };
 
-/** Kapitel 7 – Leitfaden-Teaser */
+/** Kapitel 9 – Leitfaden-Teaser */
 export const guide = {
   eyebrow: 'Bald verfügbar',
   title: 'Der Starkregen-Leitfaden für Privathaushalte.',
@@ -140,7 +185,7 @@ export const guide = {
   buttonBuy: 'Jetzt erhalten', // wird erst angezeigt, wenn ein Bezahlsystem angebunden ist
 };
 
-/** Kapitel 8 – Über uns */
+/** Kapitel 10 – Über uns */
 export const about = {
   eyebrow: 'Über uns',
   title: 'Wer wir sind.',
@@ -148,11 +193,12 @@ export const about = {
   imageAlt: '[INFORMATION ERGÄNZEN]',
 };
 
-/** Kapitel 9 – Kontakt */
+/** Kapitel 11 – Kontakt */
 export const contact = {
   eyebrow: 'Kontakt',
   title: 'Der Regen hört auf.',
   text: 'Die beste Zeit, über den nächsten zu sprechen, ist jetzt.',
+  closingClaim: ['60 Sekunden.', 'Ein Gedanke.', 'Zukunft gestalten.'],
   regionLabel: 'Region',
   details: {
     email: '[INFORMATION ERGÄNZEN]',
@@ -187,6 +233,7 @@ export const footer = {
   imprint: 'Impressum',
   privacy: 'Datenschutz',
   copyright: `© ${new Date().getFullYear()} stark! Regenberatung`,
+  tagline: 'Innovative Ideen für die Wasserwirtschaft',
   backHome: '← Zurück zur Startseite',
 };
 
@@ -196,6 +243,8 @@ export const chapterTitles = {
   storm: 'Der Himmel zieht zu',
   path: 'Der Weg des Wassers',
   services: 'Leistungen',
+  sponge: 'Schwammstadt',
+  spiegel: 'Starkregen-Spiegel',
   role: 'Die Rolle',
   process: 'Arbeitsweise',
   guide: 'Leitfaden',
