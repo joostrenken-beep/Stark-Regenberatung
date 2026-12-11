@@ -216,23 +216,23 @@
   "process": {
     "eyebrow": "Arbeitsweise",
     "title": "So arbeiten wir.",
-    "intro": "[INFORMATION ERGÄNZEN]",
+    "intro": "Keine Gutachten für die Schublade. Sondern Ergebnisse, die umgesetzt werden. In vier Schritten, mit einem Ansprechpartner von Anfang bis Ende.",
     "steps": [
       {
-        "title": "[INFORMATION ERGÄNZEN]",
-        "text": "[INFORMATION ERGÄNZEN]"
+        "title": "Erstgespräch",
+        "text": "Kostenlos und unverbindlich, vor Ort oder online. Wir hören zu, klären die Ausgangslage und sagen offen, ob und wie wir helfen können."
       },
       {
-        "title": "[INFORMATION ERGÄNZEN]",
-        "text": "[INFORMATION ERGÄNZEN]"
+        "title": "Bestandsaufnahme",
+        "text": "Wir verschaffen uns ein klares Bild: vorhandene Daten, Pläne und Erfahrungen vor Ort. Was fehlt, benennen wir."
       },
       {
-        "title": "[INFORMATION ERGÄNZEN]",
-        "text": "[INFORMATION ERGÄNZEN]"
+        "title": "Analyse & Konzept",
+        "text": "Wir bewerten, priorisieren und machen es sichtbar: ein Konzept als Entscheidungsgrundlage, priorisierte Maßnahmen, verständliche Karten und Grafiken. Digital gedacht, klar formuliert."
       },
       {
-        "title": "[INFORMATION ERGÄNZEN]",
-        "text": "[INFORMATION ERGÄNZEN]"
+        "title": "Umsetzung & Übergabe",
+        "text": "Wir stellen die Ergebnisse in den Gremien vor, etwa in Ausschuss oder Rat,, prüfen die Arbeit der Auftragnehmer fachlich und bleiben danach ansprechbar."
       }
     ]
   },
