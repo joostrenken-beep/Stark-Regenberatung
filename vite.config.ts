@@ -19,6 +19,7 @@ export default defineConfig(({ command, isPreview }) => ({
         main: resolve(import.meta.dirname, 'index.html'),
         impressum: resolve(import.meta.dirname, 'impressum.html'),
         datenschutz: resolve(import.meta.dirname, 'datenschutz.html'),
+        pflege: resolve(import.meta.dirname, 'pflege.html'),
       },
     },
   },

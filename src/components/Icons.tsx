@@ -55,6 +55,14 @@ export const serviceIcons: Record<string, JSX.Element> = {
       <path d="M24 16c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" />
     </svg>
   ),
+  sanierung: (
+    <svg {...common}>
+      <path d="M4 20h40v10H4z" />
+      <path d="M14 20v10M34 20v10" />
+      <path d="M22 10l4 4-4 4M26 14h-9a5 5 0 0 0-5 5" />
+      <path d="M8 38h10M30 38h10" strokeDasharray="2 4" />
+    </svg>
+  ),
   koordination: (
     <svg {...common}>
       <circle cx="9" cy="24" r="5" />

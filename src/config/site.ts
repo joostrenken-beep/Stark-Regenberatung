@@ -1,11 +1,11 @@
-import { chapterTitles } from '../content';
+import { chapterList, settings } from '../content';
 
 /**
  * Formspree-Endpoint für das Kontaktformular.
  * 1. Auf https://formspree.io ein Formular anlegen.
  * 2. Die Form-ID (z. B. "xyzabcd") hier statt DEINE_FORM_ID eintragen.
  */
-export const FORMSPREE_ENDPOINT = 'https://formspree.io/f/DEINE_FORM_ID';
+export const FORMSPREE_ENDPOINT = settings.formspreeEndpoint; // in inhalt.json → einstellungen
 export const isFormConfigured = () => !FORMSPREE_ENDPOINT.includes('DEINE_FORM_ID');
 
 /** Pfade zu Assets (liegen in /public). Basis-Pfad für GitHub Pages wird automatisch ergänzt. */
@@ -23,9 +23,9 @@ export const assets = {
   aboutImage: null as string | null,
 };
 
-/** Externe Links */
+/** Externe Links (in inhalt.json → einstellungen) */
 export const links = {
-  starkregenSpiegel: 'https://joostrenken-beep.github.io/starkregen-spiegel/',
+  starkregenSpiegel: settings.starkregenSpiegelUrl,
 };
 
 export const pages = {
@@ -34,19 +34,36 @@ export const pages = {
   datenschutz: `${base}datenschutz.html`,
 };
 
-/** Reihenfolge der Kapitel. Die id ist zugleich der Anker (#id) in der URL. */
-export const chapters = [
-  { id: 'start', title: chapterTitles.hero },
-  { id: 'himmel', title: chapterTitles.storm },
-  { id: 'weg-des-wassers', title: chapterTitles.path },
-  { id: 'leistungen', title: chapterTitles.services },
-  { id: 'schwammstadt', title: chapterTitles.sponge },
-  { id: 'rolle', title: chapterTitles.role },
-  { id: 'arbeitsweise', title: chapterTitles.process },
-  { id: 'starkregen-spiegel', title: chapterTitles.spiegel },
-  { id: 'leitfaden', title: chapterTitles.guide },
-  { id: 'ueber-uns', title: chapterTitles.about },
-  { id: 'kontakt', title: chapterTitles.contact },
+/** Alle Kapitel, die es gibt (Komponenten siehe App.tsx). */
+export const ALL_CHAPTER_IDS = [
+  'start',
+  'himmel',
+  'weg-des-wassers',
+  'leistungen',
+  'schwammstadt',
+  'rolle',
+  'arbeitsweise',
+  'starkregen-spiegel',
+  'leitfaden',
+  'ueber-uns',
+  'kontakt',
 ] as const;
+export type ChapterId = (typeof ALL_CHAPTER_IDS)[number];
 
-export type ChapterId = (typeof chapters)[number]['id'];
+/**
+ * Sichtbare Kapitel in der Reihenfolge aus inhalt.json → kapitel.
+ * „start“ steht immer vorn, „kontakt“ immer hinten (die Wetter-Geschichte beginnt
+ * und endet dort). Die id ist zugleich der Anker (#id) in der URL.
+ */
+export const chapters: { id: ChapterId; title: string }[] = (() => {
+  const known = new Set<string>(ALL_CHAPTER_IDS);
+  const list = chapterList.filter((c) => known.has(c.id) && (c.sichtbar || c.id === 'start' || c.id === 'kontakt'));
+  const middle = list.filter((c) => c.id !== 'start' && c.id !== 'kontakt');
+  const find = (id: string) => chapterList.find((c) => c.id === id);
+  return [
+    { id: 'start' as ChapterId, title: find('start')?.titel ?? 'Start' },
+    ...middle.map((c) => ({ id: c.id as ChapterId, title: c.titel })),
+    { id: 'kontakt' as ChapterId, title: find('kontakt')?.titel ?? 'Kontakt' },
+  ];
+})();
+

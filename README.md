@@ -12,13 +12,30 @@ npm run build     # Produktions-Build nach dist/
 npm run preview   # Build lokal ansehen
 ```
 
+## Website pflegen – ohne Programmierkenntnisse
+
+Die **Pflegeseite** liegt unter <https://joostrenken-beep.github.io/Stark-Regenberatung/pflege.html>
+(nicht verlinkt, für Suchmaschinen gesperrt).
+
+1. **Einmalig:** Auf der Pflegeseite „Verbindung einrichten“ → Anleitung folgen und einen GitHub-Zugangsschlüssel
+   (Fine-grained Token, nur dieses Repository, nur „Contents: Read and write“) einfügen.
+2. **Bearbeiten:** Links den Bereich wählen, Texte ändern. Listen (Leistungen, Schritte, Eckdaten …) lassen sich mit
+   ↑ ↓ umsortieren, mit ✕ löschen und mit „+ Eintrag hinzufügen“ erweitern.
+3. **Kapitel & Reihenfolge:** Kapitel verschieben oder ausblenden. Start bleibt vorn, Kontakt hinten; die 3D-Kamerafahrt
+   passt sich an.
+4. **Vorschau ansehen:** zeigt die Website mit dem Entwurf – nur im eigenen Browser.
+5. **Veröffentlichen:** speichert `src/content/inhalt.json` im Repository. Die Website baut sich automatisch neu und ist
+   nach etwa 2 Minuten aktuell. Jede Änderung ist in GitHub nachvollziehbar und kann zurückgenommen werden.
+
+Gelb markierte Felder enthalten noch `[INFORMATION ERGÄNZEN]`. „Sicherung herunterladen/laden“ speichert den Stand als Datei.
+
 ## Wo ändere ich was?
 
 | Was | Datei |
 | --- | --- |
-| **Alle Texte** (auch Impressum/Datenschutz) | `src/content.ts` |
+| **Alle Texte, Kapitel-Reihenfolge, Formspree-Adresse** | `src/content/inhalt.json` (am besten über die Pflegeseite) |
 | Farben, Schriften, Abstände (Design-Tokens) | `src/config/tokens.ts` |
-| Formspree-ID, Kapitelreihenfolge, Asset-Pfade | `src/config/site.ts` |
+| Asset-Pfade, Liste der verfügbaren Kapitel | `src/config/site.ts` |
 | Kamerafahrten, Regen, Wasserstand je Kapitel, Partikelzahlen | `src/config/scenes.ts` |
 | Leitfaden / späteres Bezahlsystem | `src/config/products.ts`, `src/lib/commerce.ts` |
 | Logo | `public/assets/logo.svg` (oder `logo.png`) |
@@ -38,7 +55,7 @@ Zum Austauschen Dateien mit gleichem Namen ersetzen. Die Markenfarben stehen in 
 
 ### Kontaktformular (Formspree)
 1. Auf <https://formspree.io> ein Formular anlegen.
-2. In `src/config/site.ts` `DEINE_FORM_ID` durch die eigene ID ersetzen.
+2. Auf der Pflegeseite unter „Einstellungen“ die Formspree-Adresse eintragen und veröffentlichen.
 Solange die ID fehlt, zeigt das Formular einen Hinweis statt zu senden.
 
 ## Präsentationsmodus
@@ -76,7 +93,9 @@ Repository-Namen. Bei eigener Domain im Workflow `VITE_BASE: /` setzen.
 
 ```
 src/
-  content.ts          alle Texte
+  content/inhalt.json alle Texte + Kapitel-Reihenfolge (über pflege.html bearbeitbar)
+  content.ts          lädt inhalt.json (und den Vorschau-Entwurf)
+  pflege/             Pflegeseite
   config/             tokens, site, scenes, products
   chapters/           ein Component je Kapitel
   components/         Header, Menü/Präsentation, Formular, Logo …

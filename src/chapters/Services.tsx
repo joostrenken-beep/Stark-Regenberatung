@@ -18,7 +18,7 @@ export function Services() {
           {services.items.map((s, i) => (
             <li className="service" key={s.id} data-station={i}>
               <article className="panel">
-                {serviceIcons[s.id]}
+                {serviceIcons[s.id] ?? serviceIcons.regenwasser}
                 <span className="service-num">Station {String(i + 1).padStart(2, '0')}</span>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>

@@ -15,7 +15,7 @@ export function Sponge() {
         <ul className="green-grid">
           {sponge.items.map((it) => (
             <li key={it.id} className="panel panel-green" data-reveal>
-              {serviceIcons[it.id]}
+              {serviceIcons[it.id] ?? serviceIcons.schwammstadt}
               <h3>{it.title}</h3>
               <p className="muted">{it.text}</p>
             </li>

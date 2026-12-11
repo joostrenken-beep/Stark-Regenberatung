@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { ui } from './content';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { isPreview, ui } from './content';
+import { chapters, type ChapterId } from './config/site';
 import { useQualityTier } from './lib/quality';
 import { useScrollDirector } from './lib/useScrollDirector';
 import { PresentationProvider } from './components/Presentation';
@@ -17,6 +18,21 @@ import { Process } from './chapters/Process';
 import { GuideTeaser } from './chapters/GuideTeaser';
 import { About } from './chapters/About';
 import { Contact } from './chapters/Contact';
+
+/** Kapitel-Komponenten; die Reihenfolge kommt aus inhalt.json → kapitel */
+const chapterComponents: Record<ChapterId, ComponentType<{ staticMode: boolean }>> = {
+  start: Hero,
+  himmel: Storm,
+  'weg-des-wassers': WaterPath,
+  leistungen: Services,
+  schwammstadt: Sponge,
+  rolle: Role,
+  arbeitsweise: Process,
+  'starkregen-spiegel': Spiegel,
+  leitfaden: GuideTeaser,
+  'ueber-uns': About,
+  kontakt: Contact,
+};
 
 // 3D-Szene wird getrennt geladen: Text ist sofort da, die Szene folgt.
 const Experience = lazy(() => import('./scene/Experience'));
@@ -49,20 +65,18 @@ export default function App() {
           <Experience tier={tier} />
         </Suspense>
       )}
+      {isPreview && (
+        <div className="preview-banner" role="status">
+          Vorschau – unveröffentlichter Entwurf aus der Pflegeseite
+        </div>
+      )}
       <Header />
       <ProgressNav />
       <main id="inhalt" tabIndex={-1}>
-        <Hero staticMode={tier === 'static'} />
-        <Storm />
-        <WaterPath />
-        <Services />
-        <Sponge />
-        <Role />
-        <Process />
-        <Spiegel />
-        <GuideTeaser />
-        <About />
-        <Contact />
+        {chapters.map(({ id }) => {
+          const C = chapterComponents[id];
+          return <C key={id} staticMode={tier === 'static'} />;
+        })}
       </main>
       <Footer />
     </PresentationProvider>

@@ -997,3 +997,17 @@ body.presenting .site-header:focus-within {
   min-height: 170vh;
   min-height: 170svh;
 }
+
+.preview-banner {
+  position: fixed;
+  left: 50%;
+  top: 4.2rem;
+  transform: translateX(-50%);
+  z-index: 50;
+  background: #ffd27a;
+  color: #1d1400;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-pill);
+}
