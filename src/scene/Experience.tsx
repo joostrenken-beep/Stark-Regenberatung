@@ -56,7 +56,7 @@ export default function Experience({ tier }: { tier: 'high' | 'low' }) {
         dpr={dpr}
         flat
         gl={{ antialias: q.antialias, powerPreference: 'high-performance', alpha: false, stencil: false }}
-        camera={{ fov: 50, near: 0.1, far: 1000, position: live.cam.toArray() }}
+        camera={{ fov: 50, near: 0.5, far: 1000, position: live.cam.toArray() }}
         onCreated={({ gl }) => {
           gl.setClearColor('#041327');
         }}

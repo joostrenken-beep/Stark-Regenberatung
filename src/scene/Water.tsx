@@ -75,7 +75,13 @@ void main() {
   grad += vec2(0.9, -0.6) * 0.35 * cos(dot(p, vec2(0.9, -0.6)) + uTime * 1.9);
   grad += vec2(-1.7, 1.1) * 0.15 * cos(dot(p, vec2(-1.7, 1.1)) + uTime * 2.6);
   grad *= amp;
-  grad += rainRipples(p) * uRain;
+  // Gegen Flimmern: feine Details ausblenden, wo ein Pixel mehr Fläche abdeckt
+  // als die Wellen lang sind (Ferne, flacher Blickwinkel).
+  float px = length(fwidth(p));
+  float detail = 1.0 - smoothstep(0.025, 0.11, px);
+  float coarse = 1.0 - smoothstep(0.08, 0.5, px);
+  grad *= mix(0.25, 1.0, coarse);
+  if (detail > 0.0) grad += rainRipples(p) * uRain * detail;
   // Maus-Wellen
   for (int k = 0; k < ${RIPPLES}; k++) {
     vec3 rp = uRipples[k];
@@ -85,7 +91,7 @@ void main() {
     float r = length(d);
     float front = age * 2.2;
     float w = sin((r - front) * 5.0) * exp(-age * 0.9) * smoothstep(1.4, 0.0, abs(r - front));
-    grad += normalize(d + 1e-4) * w * 0.6;
+    grad += normalize(d + 1e-4) * w * 0.6 * coarse;
   }
   vec3 N = normalize(vec3(-grad.x, 1.0, -grad.y));
   vec3 V = normalize(cameraPosition - vWorld);
@@ -96,15 +102,16 @@ void main() {
   vec3 refl = sky;
   if (uUseReflection > 0.5) {
     vec4 uv = vReflUv;
-    uv.xy += N.xz * 0.9 * uv.w * 0.06;
+    uv.xy += N.xz * 0.9 * uv.w * 0.06 * coarse;
     vec3 scene = texture2DProj(uReflection, uv).rgb;
     refl = scene;
   }
   vec3 base = mix(uDeep, uWater, 0.35 + 0.25 * N.y);
   vec3 col = mix(base, refl, fres);
   vec3 sunDir = normalize(vec3(0.25, 0.32, 1.0));
-  float spec = pow(max(dot(R, sunDir), 0.0), 180.0);
-  col += vec3(1.0, 0.97, 0.9) * spec * (0.25 + uClear * 2.0);
+  // Glanz weicher und gedeckelt, damit einzelne Pixel nicht aufblitzen
+  float spec = pow(max(dot(R, sunDir), 0.0), mix(40.0, 140.0, detail));
+  col += vec3(1.0, 0.97, 0.9) * min(spec * (0.25 + uClear * 2.0), 0.8);
   gl_FragColor = vec4(col, 0.93);
   #include <fog_fragment>
   #include <colorspace_fragment>
@@ -133,6 +140,10 @@ export function Water({ reflection }: { reflection: boolean }) {
       fragmentShader: frag,
       transparent: true,
       fog: true,
+      // Fester Tiefen-Vorrang gegenüber dem fast gleich hohen Gelände (gegen Z-Fighting)
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
       uniforms: THREE.UniformsUtils.merge([
         THREE.UniformsLib.fog,
         {
