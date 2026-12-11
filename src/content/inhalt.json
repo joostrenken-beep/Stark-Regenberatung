@@ -242,16 +242,16 @@
     "text": "Adresse eingeben. Sehen, wie Oberflächenwasser bei Starkregen über und um das Grundstück fließt, wo es sich sammelt und wie hoch es an der Hauswand stehen könnte.",
     "facts": [
       "Gebiet: Stadt Osterholz-Scharmbeck, 147 km²",
-      "Regen-Szenarien von 30 bis 80 mm in einer Stunde (KOSTRA-DWD-2020)",
+      "Regen-Szenarien von 30 bis 80 mm in einer Stunde (KOSTRA-DWD-2020, Datenbasis: Deutscher Wetterdienst)",
       "Grundstücks-Steckbrief mit Selbstschutz-Tipps und PDF-Export",
       "Web-App für Handy und Desktop"
     ],
-    "disclaimer": "Orientierungshilfe – keine amtliche Starkregengefahrenkarte, keine Haftung.",
+    "disclaimer": "Orientierungshilfe – keine amtliche Starkregengefahrenkarte, Angaben ohne Gewähr.",
     "cta": "Starkregen-Spiegel öffnen",
     "ctaHint": "(öffnet die App in einem neuen Tab)",
     "kommunen": "Interesse an einem Starkregen-Spiegel für Ihre Kommune? Sprechen Sie uns an.",
     "imageAlt": "Bildschirmfoto des Starkregen-Spiegels auf dem Handy: Karte von Osterholz-Scharmbeck mit blau eingefärbten Fließwegen und Wasseransammlungen, Adresssuche und Regler für die Regenmenge.",
-    "imageCredit": "Kartengrundlage: basemap.de © BKG, DGM1/ALKIS © LGLN (dl-de/by-2-0)"
+    "imageCredit": "Kartengrundlage: basemap.de, © GeoBasis-DE / BKG (2026), CC BY 4.0 · DGM1/ALKIS © LGLN (2026), dl-de/by-2-0 · Niederschlag: Datenbasis Deutscher Wetterdienst"
   },
   "guide": {
     "eyebrow": "Bald verfügbar",
