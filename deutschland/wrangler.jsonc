@@ -1,0 +1,9 @@
+{
+  "name": "starkregen-deutschland",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "dist", "binding": "ASSETS" },
+  // DEMO=1: Kauf wird übersprungen, jeder Bericht trägt den Stempel MUSTER.
+  // Für den Verkauf: DEMO auf "0", PREIS_CENT setzen (z. B. "2900") und `wrangler secret put STRIPE_SECRET_KEY`.
+  "vars": { "DEMO": "1", "PREIS_CENT": "" }
+}

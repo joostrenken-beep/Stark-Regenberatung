@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starkregen-Bericht für Ihre Adresse | stark! Regenberatung</title>
+<meta name="description" content="Wie hoch kann das Wasser bei Starkregen stehen? Amtliche Kartendaten für Ihre Adresse, als PDF-Bericht.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><a class="marke" href="/"><img src="/logo-mark.png" alt="" height="34"> stark! Regenberatung</a></header>
+<p id="demo" class="demo" hidden>Testbetrieb: Der Bericht ist kostenlos und trägt den Stempel MUSTER.</p>
+<main>
+  <section class="kopf">
+    <h1>Wie hoch steht das Wasser bei Starkregen?</h1>
+    <p>Geben Sie Ihre Adresse ein. Die Karte zeigt die amtlichen Wassertiefen für fast ganz Deutschland.</p>
+    <form id="suche"><label for="q">Straße, Hausnummer und Ort</label>
+      <div class="zeile"><input id="q" name="q" autocomplete="street-address" required minlength="5" placeholder="z. B. Am Markt 21, Bremen"><button>Adresse prüfen</button></div></form>
+    <p id="meldung" role="status"></p><ul id="treffer"></ul>
+  </section>
+  <section class="flaeche">
+    <div class="karte"><div id="karte" aria-label="Karte der Wassertiefen"></div>
+      <div class="szenario" role="group" aria-label="Szenario"><button data-s="agw" aria-pressed="false">100-jährlich</button><button data-s="extrem" aria-pressed="true">Extrem</button></div>
+      <div id="legende" class="legende"></div></div>
+    <aside id="kauf" hidden>
+      <h2 id="ort"></h2>
+      <div id="angebot"><p><strong>Ihr Bericht als PDF</strong></p>
+        <ul><li>Wassertiefen im Umkreis von 5, 15 und 50 m</li><li>Zwei Szenarien mit Kartenausschnitt</li><li>Einordnung und Checkliste für vor Ort</li></ul>
+        <p id="preis" class="preis"></p>
+        <label class="haken"><input type="checkbox" id="zustimmung"> <span>Ich stimme zu, dass der Bericht sofort bereitgestellt wird. Mir ist bekannt, dass mein Widerrufsrecht damit erlischt.</span></label>
+        <button id="kaufen" disabled>Zahlungspflichtig bestellen</button></div>
+      <p id="keinBericht" hidden></p>
+    </aside>
+    <aside id="fertig" hidden><h2>Vielen Dank</h2><p>Ihr Bericht steht bereit.</p><button id="laden">Bericht herunterladen</button><p id="ladeInfo" role="status"></p></aside>
+  </section>
+  <section class="hinweis"><h2>Woher kommen die Daten?</h2>
+    <p>Aus der Hinweiskarte Starkregengefahren des Bundesamts für Kartographie und Geodäsie und der Länder. Wir rechnen nichts neu, sondern lesen die Karte für Ihre Adresse aus. Bayern, Baden-Württemberg und das Saarland sind noch nicht dabei.</p>
+    <p>Die Karte ist eine Simulation und eine erste Orientierung, kein Gutachten. Kanalnetz und Versickerung sind nicht berücksichtigt. Keine eingefärbte Fläche heißt nicht, dass kein Schaden entstehen kann.</p></section>
+</main>
+<footer><span>© BKG, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_hwk_srg.pdf">Datenquellen</a></span>
+<span>Impressum, Datenschutz und AGB: [INFORMATION ERGÄNZEN]</span></footer>
+<script type="module" src="./main.js"></script>
+</body></html>

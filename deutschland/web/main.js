@@ -1,0 +1,74 @@
+import { Map as Karte, Marker, NavigationControl } from 'maplibre-gl';
+import { KLASSEN, LAYER, WMS } from '../src/hinweiskarte.js';
+
+const $ = (id) => document.getElementById(id);
+const holen = async (u, o) => { const r = await fetch(u, o); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.fehler || 'Das hat nicht geklappt.'); return j; };
+let info = {}; let ort = null; let karte = null; let marke;
+
+$('legende').innerHTML = KLASSEN.slice(1).map((k) => `<div><i style="background:rgb(${k.rgb})"></i>${k.text}</div>`).join('');
+
+const kachel = (l) => `${WMS}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${l}&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE`;
+const raster = (tiles, attribution) => ({ type: 'raster', tiles: [tiles], tileSize: 256, attribution });
+try {
+  karte = new Karte({ container: 'karte', center: [10.3, 51.2], zoom: 5, maxZoom: 19, attributionControl: { compact: true }, style: { version: 8,
+    sources: { basis: { ...raster('https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png', '© basemap.de / BKG'), maxzoom: 18 },
+      agw: { ...raster(kachel(LAYER.agw), 'Hinweiskarte Starkregengefahren © BKG dl-de/by-2-0'), minzoom: 13 }, extrem: { ...raster(kachel(LAYER.extrem), 'Hinweiskarte Starkregengefahren © BKG dl-de/by-2-0'), minzoom: 13 } },
+    layers: [{ id: 'basis', type: 'raster', source: 'basis' }, ...['agw', 'extrem'].map((id) => ({ id, type: 'raster', source: id, minzoom: 13,
+      layout: { visibility: id === 'extrem' ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }))] } });
+  karte.addControl(new NavigationControl(), 'top-right');
+} catch (e) { console.error(e); $('karte').textContent = 'Die Karte lässt sich in diesem Browser nicht anzeigen. Suche und Bericht funktionieren trotzdem.'; }
+
+document.querySelectorAll('.szenario button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.szenario button').forEach((x) => {
+    x.setAttribute('aria-pressed', String(x === b));
+    karte?.setLayoutProperty(x.dataset.s, 'visibility', x === b ? 'visible' : 'none');
+  });
+}));
+
+function waehle(o) {
+  ort = o; $('treffer').replaceChildren(); $('meldung').textContent = '';
+  $('ort').textContent = o.adresse; $('kauf').hidden = false; $('fertig').hidden = true; $('zustimmung').checked = false; knopf();
+  $('angebot').hidden = !o.verfuegbar; $('keinBericht').hidden = o.verfuegbar;
+  $('keinBericht').textContent = `Für ${o.land || 'diese Adresse'} enthält die bundesweite Karte noch keine geprüften Wassertiefen. Eine leere Karte bedeutet hier nicht, dass keine Gefahr besteht.`;
+  if (karte) { marke?.remove(); marke = new Marker({ color: '#c62828' }).setLngLat([o.lon, o.lat]).addTo(karte); karte.jumpTo({ center: [o.lon, o.lat], zoom: 17 }); }
+}
+const knopf = () => { $('kaufen').disabled = !($('zustimmung').checked && info.kaufMoeglich); };
+$('zustimmung').addEventListener('change', knopf);
+
+$('suche').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('kauf').hidden = true; $('treffer').replaceChildren(); $('meldung').textContent = 'Suche läuft …';
+  try {
+    const t = await holen(`/api/suche?q=${encodeURIComponent($('q').value)}`);
+    if (!t.length) { $('meldung').textContent = 'Keine Adresse mit dieser Hausnummer gefunden. Bitte Schreibweise prüfen.'; return; }
+    if (t.length === 1) { waehle(t[0]); return; }
+    $('meldung').textContent = 'Welche Adresse meinen Sie?';
+    $('treffer').replaceChildren(...t.map((o) => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.textContent = o.adresse; b.onclick = () => waehle(o); li.append(b); return li; }));
+  } catch (err) { $('meldung').textContent = err.message; }
+});
+
+$('kaufen').addEventListener('click', async () => {
+  $('kaufen').disabled = true;
+  try { location.href = (await holen('/api/kauf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adresse: ort.adresse, zustimmung: true }) })).url; }
+  catch (err) { $('meldung').textContent = err.message; knopf(); }
+});
+
+const p = new URLSearchParams(location.search);
+if (p.has('kauf') || p.has('demo')) {
+  $('fertig').hidden = false;
+  $('laden').addEventListener('click', async () => {
+    $('laden').disabled = true; $('ladeInfo').textContent = 'Bericht wird erstellt …';
+    try {
+      const r = await fetch(`/api/bericht${location.search}`);
+      if (!r.ok) throw new Error((await r.json()).fehler);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'Starkregen-Bericht.pdf'; a.click();
+      $('ladeInfo').textContent = 'Der Download ist gestartet. Sie können ihn über diese Seite wiederholen, speichern Sie dafür den Link.';
+    } catch (err) { $('ladeInfo').textContent = err.message; }
+    $('laden').disabled = false;
+  });
+}
+if (p.has('abgebrochen')) $('meldung').textContent = 'Der Kauf wurde abgebrochen. Es wurde nichts berechnet.';
+
+holen('/api/info').then((i) => {
+  info = i; $('demo').hidden = !i.demo; knopf();
+  $('preis').textContent = i.preisCent ? (i.preisCent / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }) : (i.demo ? 'Preis folgt' : 'Bald verfügbar');
+}).catch(() => {});
