@@ -3,7 +3,7 @@ import { afterEach, test } from 'node:test';
 import { encode } from 'fast-png';
 import { PDFDocument } from 'pdf-lib';
 import worker from '../src/worker.js';
-import { auswerten, bbox, stufenRaster } from '../src/hinweiskarte.js';
+import { auswerten, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
 const echt = globalThis.fetch;
 afterEach(() => { globalThis.fetch = echt; });
@@ -18,6 +18,7 @@ function mock({ land = 'Bremen', farbe = [110, 153, 255], bezahlt = 'paid' } = {
   globalThis.fetch = async (u, o) => {
     u = String(u); rufe.push({ u, o });
     if (u.includes('nominatim')) return Response.json(treffer(land));
+    if (u.includes('GetFeatureInfo')) return Response.json({ features: [{ properties: { Tiefe: 88 } }] });
     if (u.includes('wms_')) return new Response(png(farbe), { headers: { 'content-type': 'image/png' } });
     if (u.includes('stripe') && o.method === 'POST') return Response.json({ url: 'https://checkout.stripe.com/x' });
     return Response.json({ payment_status: bezahlt, metadata: { produkt: 'starkregen-bericht', adresse: 'Teststraße 1, 28195 Ort', land, lon: '8.8', lat: '53.07' } });
@@ -33,6 +34,12 @@ test('Klassen und Umkreise', () => {
   assert.deepEqual(u.map((x) => x.stufe), [0, 0, 3]);
 });
 test('unbekannte Farbe bricht ab', () => assert.throws(() => stufenRaster(png([1, 2, 3])), /Unbekannte Farbe/));
+test('Punkte der höchsten Klasse', () => {
+  const r = stufenRaster(png([110, 153, 255]));
+  assert.equal(tiefstePunkte(r, 15).length, 0);
+  const p = tiefstePunkte(r, 50); assert.equal(p.length, 8);
+  assert.ok(p.every(([x, y]) => r.stufen[y * 120 + x] === 3));
+});
 test('UTM-Umrechnung', () => { const b = bbox(9, 0); assert.ok(Math.abs((b[0] + b[2]) / 2 - 500000) < 0.01); });
 test('Kauf legt Stripe-Session mit serverseitigem Preis an', async () => {
   const rufe = mock(); const r = await ruf('/api/kauf', { ...kauf, preisCent: 1 });

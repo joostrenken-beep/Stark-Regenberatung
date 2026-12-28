@@ -53,6 +53,8 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, datum = n
     y -= 18;
   });
   y -= 4;
+  const cm = szenarien.filter((s) => s.cm15 !== null && s.cm15 !== undefined);
+  if (cm.length) text(`Höchster abgefragter Einzelwert im Umkreis von 15 m: ${cm.map((s) => `${Math.round(s.cm15)} cm (${s.name})`).join(', ')}. Stichprobe an den tiefsten Stellen, einzelne Punkte können darüber liegen.`);
   text('Angegeben ist jeweils die höchste Wassertiefen-Klasse, die im Umkreis vorkommt. '
     + szenarien.map((s) => `${s.name}: ${s.info}.`).join(' '), { size: 9, color: GRAU });
 

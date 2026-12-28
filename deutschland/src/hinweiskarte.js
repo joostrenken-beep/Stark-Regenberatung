@@ -15,18 +15,19 @@ export const SZENARIEN = [
 
 // Legende: Farbe -> Klasse. Stufe 0 = unter 10 cm (in der Karte nicht eingefärbt).
 export const KLASSEN = [
-  { stufe: 0, text: 'unter 10 cm', rgb: null },
-  { stufe: 1, text: '10 bis 30 cm', rgb: [204, 236, 255] },
-  { stufe: 2, text: '30 bis 50 cm', rgb: [153, 204, 255] },
-  { stufe: 3, text: '50 cm bis 1 m', rgb: [110, 153, 255] },
-  { stufe: 4, text: '1 bis 2 m', rgb: [61, 102, 255] },
-  { stufe: 5, text: '2 bis 4 m', rgb: [0, 51, 204] },
-  { stufe: 6, text: 'über 4 m', rgb: [8, 48, 107] },
+  { stufe: 0, text: 'unter 10 cm', rgb: null, abCm: 0 },
+  { stufe: 1, text: '10 bis 30 cm', abCm: 10, rgb: [204, 236, 255] },
+  { stufe: 2, text: '30 bis 50 cm', abCm: 30, rgb: [153, 204, 255] },
+  { stufe: 3, text: '50 cm bis 1 m', abCm: 50, rgb: [110, 153, 255] },
+  { stufe: 4, text: '1 bis 2 m', abCm: 100, rgb: [61, 102, 255] },
+  { stufe: 5, text: '2 bis 4 m', abCm: 200, rgb: [0, 51, 204] },
+  { stufe: 6, text: 'über 4 m', abCm: 400, rgb: [8, 48, 107] },
 ];
 const FARBEN = new Map(KLASSEN.filter((k) => k.rgb).map((k) => [k.rgb.join(), k.stufe]));
 
 // Länder, für die die Karte laut BKG-Dokumentation (25.09.2026) Daten enthält.
-// Saarland steht dort zwar in der Liste, andere Anbieter melden aber fehlende Daten: bis zur Prüfung gesperrt.
+// Saarland ist gesperrt: Der Dienst hat dort nur das 100-jährliche Szenario, das extreme fehlt (Stand 28.12.2026).
+// Wichtig: Wo Daten fehlen, ist das Bild leer und sähe wie „trocken“ aus. Deshalb diese feste Liste.
 export const LAENDER = new Set(['Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen', 'Mecklenburg-Vorpommern',
   'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Sachsen', 'Sachsen-Anhalt',
   'Schleswig-Holstein', 'Thüringen']);
@@ -98,10 +99,38 @@ export function auswerten({ width, height, stufen }, meterProPixel = 1) {
   });
 }
 
+// Bildpunkte der höchsten Klasse im Umkreis, gleichmäßig ausgedünnt
+export function tiefstePunkte({ width, height, stufen }, radius, hoechstens = 8) {
+  let max = 1; let punkte = [];
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2) > radius) continue;
+    const s = stufen[y * width + x];
+    if (s > max) { max = s; punkte = []; }
+    if (s === max) punkte.push([x, y]);
+  }
+  const schritt = Math.max(1, punkte.length / hoechstens);
+  return Array.from({ length: Math.min(hoechstens, punkte.length) }, (_, i) => punkte[Math.floor(i * schritt)]);
+}
+
+// Tiefe in cm an einem Bildpunkt; null = keine Angabe (der Dienst meldet dann -9999)
+async function tiefeCm(wms, layer, box, [i, j], holen) {
+  const r = await holen(`${kartenUrl(wms, layer, box, AUSSCHNITT).replace('GetMap', 'GetFeatureInfo')}&${new URLSearchParams({
+    QUERY_LAYERS: layer, I: i, J: j, INFO_FORMAT: 'application/json', FEATURE_COUNT: 20 })}`);
+  // An Landesgrenzen und Randkacheln antworten mehrere Länder, die nicht zuständigen mit 0 oder -9999.
+  const werte = r.ok ? (await r.json()).features.map((f) => f.properties?.Tiefe).filter((v) => Number.isFinite(v) && v >= 0) : [];
+  return werte.length ? Math.max(...werte) : null;
+}
+
 export async function standortDaten(lon, lat, { holen = fetch, wms = WMS } = {}) {
   const box = bbox(lon, lat);
   return Promise.all(SZENARIEN.map(async (s) => {
     const png = await ladeBild(kartenUrl(wms, LAYER[s.id], box, AUSSCHNITT), holen);
-    return { ...s, png, umkreise: auswerten(stufenRaster(png)) };
+    const raster = stufenRaster(png);
+    // Zentimeterwerte sind eine Ergänzung: Fällt die Punktabfrage aus, bleibt der Bericht bei den Klassen.
+    const werte = await Promise.all(tiefstePunkte(raster, 15).map((p) => tiefeCm(wms, LAYER[s.id], box, p, holen).catch(() => null)));
+    const umkreise = auswerten(raster); const { stufe } = umkreise[1];
+    // Nur Werte übernehmen, die zur Farbe der Karte passen (Bildpunkte liegen teils auf Zellgrenzen)
+    const cm = werte.filter((v) => v !== null && v >= KLASSEN[stufe].abCm && v <= (KLASSEN[stufe + 1]?.abCm ?? Infinity));
+    return { ...s, png, umkreise, cm15: cm.length ? Math.max(...cm) : null };
   }));
 }

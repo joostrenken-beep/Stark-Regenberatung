@@ -20,4 +20,4 @@ Es wird nichts neu berechnet. Quelle ist die Hinweiskarte Starkregengefahren des
 4. Adresssuche: Nominatim erlaubt höchstens 1 Anfrage pro Sekunde und keine Zusagen. Bei mehr Verkehr `GEOCODER` auf einen bezahlten, Nominatim-kompatiblen Dienst stellen
 5. `noindex` in `web/index.html` entfernen
 
-Bayern, Baden-Württemberg und das Saarland sind gesperrt (`LAENDER` in `src/hinweiskarte.js`), weil dort geprüfte Tiefenwerte fehlen.
+Bayern, Baden-Württemberg und das Saarland sind gesperrt (`LAENDER` in `src/hinweiskarte.js`), weil dort Daten fehlen (im Saarland das extreme Szenario). Der Kartendienst liefert dort leere Bilder, die sonst wie „trocken“ aussähen.
