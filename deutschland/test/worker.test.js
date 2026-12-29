@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import { erstelleWorker } from '../src/app.js';
 import { abfluss, zufluss } from '../src/einzugsgebiet.js';
 import { enthaelt, lagePasst, leseGml, waehle } from '../src/flurstueck.js';
-import { auswerten, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
+import { ladeBild, auswerten, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
 const worker = erstelleWorker(async () => { throw new Error('kein Gelände im Test'); });
 const echt = globalThis.fetch;
@@ -42,7 +42,7 @@ const um = (m) => (x, y) => Math.hypot(x - 59.5, y - 59.5) <= m;
 test('Punkte der höchsten Klasse', () => {
   const r = stufenRaster(png([110, 153, 255]));
   assert.equal(tiefstePunkte(r, um(15)).length, 0);
-  const p = tiefstePunkte(r, um(50)); assert.equal(p.length, 8);
+  const p = tiefstePunkte(r, um(50)); assert.equal(p.length, 4);
   assert.ok(p.every(([x, y]) => r.stufen[y * 120 + x] === 3));
 });
 test('UTM-Umrechnung', () => { const b = bbox(9, 0); assert.ok(Math.abs((b[0] + b[2]) / 2 - 500000) < 0.01); });
@@ -99,4 +99,10 @@ test('Beide Cloudflare-Konfigurationen stimmen überein', () => {
   const lese = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   const [a, b] = [lese('../wrangler.jsonc'), lese('../../wrangler.jsonc')];
   for (const k of ['name', 'compatibility_date', 'vars']) assert.deepEqual(a[k], b[k]);
+});
+test('Hängender Kartendienst: der zweite Versuch rettet das Bild, Dauerfehler werden gemeldet', async () => {
+  const png = () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }); let n = 0;
+  const haengt = (u, { signal }) => (n++ ? Promise.resolve(png()) : new Promise((_, r) => { signal.addEventListener('abort', () => r(signal.reason)); }));
+  assert.deepEqual(await ladeBild('x', haengt, { abstand: 20 }), new Uint8Array([1])); assert.equal(n, 2);
+  let m = 0; await assert.rejects(ladeBild('x', async () => { m++; return new Response('', { status: 503 }); }, { abstand: 20 }), /503/); assert.equal(m, 4);
 });

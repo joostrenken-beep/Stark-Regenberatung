@@ -74,17 +74,30 @@ $('kaufen').addEventListener('click', async () => {
 
 const p = new URLSearchParams(location.search);
 if (p.has('kauf') || p.has('demo')) {
-  $('fertig').hidden = false;
-  $('laden').addEventListener('click', async () => {
-    $('laden').disabled = true; $('ladeInfo').textContent = 'Bericht wird erstellt …';
+  $('fertig').hidden = false; $('direkt').href = `/api/bericht${location.search}`;
+  let datei = null;
+  // Der Bericht wird sofort vorbereitet. Gespeichert wird erst beim Tippen, denn iPhone und App-Browser
+  // blockieren Downloads, die erst lange nach dem Tippen starten.
+  const vorbereiten = async () => {
+    $('laden').disabled = true; $('laden').textContent = 'Bericht wird erstellt …'; $('ladeInfo').textContent = 'Das dauert meist 10 bis 30 Sekunden. Bitte lassen Sie die Seite offen.';
     try {
       const r = await fetch(`/api/bericht${location.search}`);
-      if (!r.ok) throw new Error((await r.json()).fehler);
-      const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'Starkregen-Bericht.pdf'; a.click();
-      $('ladeInfo').textContent = 'Der Download ist gestartet. Sie können ihn über diese Seite wiederholen, speichern Sie dafür den Link.';
-    } catch (err) { $('ladeInfo').textContent = err.message; }
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || 'Der Bericht konnte gerade nicht erstellt werden. Bitte versuchen Sie es erneut.');
+      datei = new File([await r.blob()], 'Starkregen-Bericht.pdf', { type: 'application/pdf' });
+      $('oeffnen').href = URL.createObjectURL(datei); $('oeffnen').hidden = false;
+      $('laden').textContent = 'Bericht speichern'; $('ladeInfo').textContent = 'Ihr Bericht ist fertig.';
+    } catch (err) { $('laden').textContent = 'Erneut versuchen'; $('ladeInfo').textContent = err instanceof TypeError ? 'Die Verbindung wurde unterbrochen. Bitte versuchen Sie es erneut.' : err.message; }
     $('laden').disabled = false;
+  };
+  $('laden').addEventListener('click', async () => {
+    if (!datei) { vorbereiten(); return; }
+    // Auf Handy und Tablet öffnet sich das Teilen-Menü mit „In Dateien sichern“
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datei] })) {
+      try { await navigator.share({ files: [datei] }); return; } catch (err) { if (err.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = $('oeffnen').href; a.download = datei.name; document.body.append(a); a.click(); a.remove();
   });
+  vorbereiten();
 }
 if (p.has('abgebrochen')) $('meldung').textContent = 'Der Kauf wurde abgebrochen. Es wurde nichts berechnet.';
 

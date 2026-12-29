@@ -40,20 +40,21 @@ const basisKarte = (env, box, px) => ladeBild(kartenUrl(env.WMS_BASIS || WMS_BAS
 // Grundstück und Zufluss sind Ergänzungen: Fällt ein Landesdienst aus, sagt der Bericht das und zeigt den Rest.
 export async function berichtDaten(ort, env, decodeWebp) {
   const g = await grundstueck(ort).catch((e) => { console.error(e); return null; });
-  const [szenarien, zufluss] = await Promise.all([
+  const box = bbox(ort.lon, ort.lat, kanteFuer(ort.lon, ort.lat, g?.eigene));
+  const [basisPng, szenarien, zufluss] = await Promise.all([
+    basisKarte(env, box, 900),
     standortDaten(ort.lon, ort.lat, { wms: env.WMS || WMS, eigene: g?.eigene }),
     g ? einzugsgebiet(g, { decodeWebp }).catch((e) => { console.error(e); return null; }) : null,
   ]);
-  const box = bbox(ort.lon, ort.lat, kanteFuer(ort.lon, ort.lat, g?.eigene));
   const ausschnitt = zufluss && gebietAusschnitt(zufluss);
-  const [basisPng, zuflussBasis] = await Promise.all([basisKarte(env, box, 900), ausschnitt && basisKarte(env, ausschnitt.box, 1100)]);
+  const zuflussBasis = ausschnitt && await basisKarte(env, ausschnitt.box, 1100);
   return { ...ort, szenarien, box, grundstueck: g, zufluss, ausschnitt, basisPng, zuflussBasis };
 }
 
 async function pdfAntwort(ort, env, muster, decodeWebp) {
   const pdf = await berichtPdf({ ...await berichtDaten(ort, env, decodeWebp), muster });
   return new Response(pdf, { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store',
-    'Content-Disposition': 'attachment; filename="Starkregen-Bericht.pdf"' } });
+    'Content-Disposition': 'inline; filename="Starkregen-Bericht.pdf"' } });
 }
 
 async function api(req, env, url, decodeWebp) {

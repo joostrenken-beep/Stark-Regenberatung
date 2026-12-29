@@ -55,15 +55,28 @@ export function kartenUrl(basis, layer, box, px, transparent = true) {
   })}`;
 }
 
-export async function ladeBild(url, holen = fetch) {
-  for (let versuch = 0; ; versuch++) {
-    // Zeitgrenze, damit ein hängender Dienst den Bericht nicht blockiert
-    const r = await holen(url, { signal: AbortSignal.timeout(15000) }).catch((e) => ({ ok: false, status: e.name }));
+// Der Dienst lässt einzelne Anfragen gelegentlich hängen, eine zweite Anfrage kommt dann meist sofort durch.
+// Deshalb startet nach kurzer Zeit ein weiterer Versuch, ohne den ersten aufzugeben. Die erste gute Antwort zählt.
+export async function ladeBild(url, holen = fetch, { abstand = 3000, versuche = 4, grenze = 15000 } = {}) {
+  const fertig = new AbortController(); let grund = '';
+  const versuch = async () => {
+    const r = await holen(url, { signal: AbortSignal.any([fertig.signal, AbortSignal.timeout(grenze)]) });
     // WMS-Fehler kommen teils mit Status 200 als XML
-    if (r.ok && (r.headers.get('content-type') || '').startsWith('image/png')) return new Uint8Array(await r.arrayBuffer());
-    if (versuch === 2) throw new Error(`Kartendienst antwortet nicht (${r.status})`);
-    await new Promise((f) => setTimeout(f, 400 * (versuch + 1)));
-  }
+    if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/png')) throw new Error(r.status);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  const laufend = [];
+  try {
+    for (let i = 0; i < versuche; i++) {
+      const v = versuch(); v.catch((e) => { grund = e.name === 'Error' ? e.message : e.name; }); laufend.push(v);
+      let uhr; const pause = new Promise((f) => { uhr = setTimeout(f, abstand); });
+      // Bei einem Fehler nur kurz warten, bei Stille den vollen Abstand
+      const bild = await Promise.race([Promise.any(laufend).catch(() => new Promise((f) => setTimeout(f, Math.min(abstand, 400 * (i + 1))))), pause]);
+      clearTimeout(uhr);
+      if (bild) return bild;
+    }
+    return await Promise.any(laufend);
+  } catch { throw new Error(`Kartendienst antwortet nicht (${grund})`); } finally { fertig.abort(); }
 }
 
 // PNG -> Raster der Stufen. Unbekannte Farben führen zum Abbruch statt zu einer zu niedrigen Angabe.
@@ -106,8 +119,9 @@ export function auswerten({ width, height, stufen }, meterProPixel = 1) {
   });
 }
 
-// Bildpunkte der höchsten Klasse im Umkreis, gleichmäßig ausgedünnt
-export function tiefstePunkte({ width, height, stufen }, innen, hoechstens = 8) {
+// Bildpunkte der höchsten Klasse im Umkreis, gleichmäßig ausgedünnt. Höchstens 4 je Szenario, weil Cloudflare
+// im Gratis-Tarif nur 50 Abrufe je Bericht erlaubt und danach Karten im Bericht fehlen.
+export function tiefstePunkte({ width, height, stufen }, innen, hoechstens = 4) {
   let max = 1; let punkte = [];
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (!innen(x, y)) continue;
@@ -122,7 +136,7 @@ export function tiefstePunkte({ width, height, stufen }, innen, hoechstens = 8) 
 // Tiefe in cm an einem Bildpunkt; null = keine Angabe (der Dienst meldet dann -9999)
 async function tiefeCm(wms, layer, box, kante, [i, j], holen) {
   const r = await holen(`${kartenUrl(wms, layer, box, kante).replace('GetMap', 'GetFeatureInfo')}&${new URLSearchParams({
-    QUERY_LAYERS: layer, I: i, J: j, INFO_FORMAT: 'application/json', FEATURE_COUNT: 20 })}`, { signal: AbortSignal.timeout(8000) });
+    QUERY_LAYERS: layer, I: i, J: j, INFO_FORMAT: 'application/json', FEATURE_COUNT: 20 })}`, { signal: AbortSignal.timeout(4000) });
   // An Landesgrenzen und Randkacheln antworten mehrere Länder, die nicht zuständigen mit 0 oder -9999.
   const werte = r.ok ? (await r.json()).features.map((f) => f.properties?.Tiefe).filter((v) => Number.isFinite(v) && v >= 0) : [];
   return werte.length ? Math.max(...werte) : null;
