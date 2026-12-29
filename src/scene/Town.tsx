@@ -262,18 +262,18 @@ function FlowPaths() {
   );
 }
 
-/** Fünf Stationen am Fließweg – je eine pro Leistung */
+/** Stationen am Fließweg – je eine pro Leistung */
 function Stations() {
   const refs = useRef<(THREE.Group | null)[]>([]);
   const ringMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: sceneColors.station, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    () => new THREE.MeshBasicMaterial({ color: sceneColors.station, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),
     [],
   );
   const mats = useMemo(
     () =>
       stationZ.map(
         () =>
-          new THREE.MeshBasicMaterial({ color: sceneColors.station, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+          new THREE.MeshBasicMaterial({ color: sceneColors.station, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),
       ),
     [],
   );

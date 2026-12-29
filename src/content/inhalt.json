@@ -46,9 +46,14 @@
       "sichtbar": true
     },
     {
+      "id": "referenzen",
+      "titel": "Referenzen",
+      "sichtbar": false
+    },
+    {
       "id": "leitfaden",
       "titel": "Leitfaden",
-      "sichtbar": true
+      "sichtbar": false
     },
     {
       "id": "ueber-uns",
@@ -101,7 +106,8 @@
       "Innovation"
     ],
     "topicsLabel": "Themen",
-    "cta": "Gespräch vereinbaren"
+    "cta": "Gespräch vereinbaren",
+    "ctaServices": "Leistungen"
   },
   "storm": {
     "eyebrow": "Der Himmel zieht zu",
@@ -132,7 +138,7 @@
   "services": {
     "eyebrow": "Leistungen",
     "title": "Sechs Hebel. Ein Ziel.",
-    "intro": "Entlang des Fließwegs: Hier setzen wir an.",
+    "intro": "Von der ersten Analyse bis zur fertigen Maßnahme: Hier setzen wir an.",
     "items": [
       {
         "id": "regenwasser",
@@ -253,6 +259,23 @@
     "imageAlt": "Bildschirmfoto des Starkregen-Spiegels auf dem Handy: Karte von Osterholz-Scharmbeck mit blau eingefärbten Fließwegen und Wasseransammlungen, Adresssuche und Regler für die Regenmenge.",
     "imageCredit": "Kartengrundlage: basemap.de, © GeoBasis-DE / BKG (2026), CC BY 4.0 · DGM1/ALKIS © LGLN (2026), dl-de/by-2-0 · Niederschlag: Datenbasis Deutscher Wetterdienst"
   },
+  "references": {
+    "eyebrow": "Referenzen",
+    "title": "Aus der Praxis.",
+    "intro": "Projekte, an denen wir gearbeitet haben.",
+    "items": [
+      {
+        "client": "[INFORMATION ERGÄNZEN: Auftraggeber, z. B. Stadt oder Verband]",
+        "title": "[INFORMATION ERGÄNZEN: Projekt und Jahr]",
+        "text": "[INFORMATION ERGÄNZEN: Aufgabe und Ergebnis in zwei Sätzen]"
+      },
+      {
+        "client": "[INFORMATION ERGÄNZEN: Auftraggeber, z. B. Stadt oder Verband]",
+        "title": "[INFORMATION ERGÄNZEN: Projekt und Jahr]",
+        "text": "[INFORMATION ERGÄNZEN: Aufgabe und Ergebnis in zwei Sätzen]"
+      }
+    ]
+  },
   "guide": {
     "eyebrow": "Bald verfügbar",
     "title": "Der Starkregen-Leitfaden für Privathaushalte.",
@@ -269,7 +292,12 @@
       "Dahinter steht Erfahrung von allen Seiten des Tisches: Ingenieurwissen aus der Siedlungswasserwirtschaft, Praxis im Ingenieurbüro und der Blick aus der Kommune. Dazu digitale Werkzeuge wie GIS, Daten und Karten, die Zusammenhänge sichtbar machen.",
       "Zwischen Verwaltung und Auftragnehmern geht zu oft zu viel verloren. Genau da setzt stark! an: verbindet beide Seiten, übersetzt, treibt voran. Pragmatisch, mit Tempo und mit Überzeugung für die gute Sache."
     ],
-    "imageAlt": ""
+    "imageAlt": "",
+    "person": {
+      "name": "",
+      "role": "",
+      "qualification": ""
+    }
   },
   "contact": {
     "eyebrow": "Kontakt",

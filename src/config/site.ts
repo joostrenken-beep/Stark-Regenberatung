@@ -19,7 +19,7 @@ export const assets = {
   logoFull: `${base}assets/logo-full.png`,
   /** Bildschirmfoto des Starkregen-Spiegels */
   spiegelScreenshot: `${base}assets/starkregen-spiegel.jpg`,
-  /** Optionales Teamfoto für „Über uns“ – null = kein Bild */
+  /** Optionales Porträt in „Über uns“ (erscheint neben dem Namen) – null = kein Bild */
   aboutImage: null as string | null,
 };
 
@@ -44,6 +44,7 @@ export const ALL_CHAPTER_IDS = [
   'rolle',
   'arbeitsweise',
   'starkregen-spiegel',
+  'referenzen',
   'leitfaden',
   'ueber-uns',
   'kontakt',

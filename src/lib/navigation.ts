@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
-import { chapters } from '../config/site';
+import { chapters, type ChapterId } from '../config/site';
 import { getChapter } from './store';
 import { prefersReducedMotion } from './quality';
 
@@ -26,6 +26,10 @@ export function goToChapter(i: number) {
   el.focus({ preventScroll: true });
   history.replaceState(null, '', `#${chapters[idx].id}`);
 }
+
+/** Springt zu einem Kapitel über seine Kennung. */
+export const goToChapterId = (id: ChapterId) => goToChapter(chapters.findIndex((c) => c.id === id));
+export const hasChapter = (id: ChapterId) => chapters.some((c) => c.id === id);
 
 export const nextChapter = () => goToChapter(getChapter() + 1);
 export const prevChapter = () => goToChapter(getChapter() - 1);

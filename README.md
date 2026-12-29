@@ -1,6 +1,6 @@
 # stark! Regenberatung – One-Page-Website
 
-Scroll-Reise in 9 Kapiteln: der Weg eines Regentropfens, mit 3D-Szene (Three.js / React Three Fiber),
+Scroll-Reise in mehreren Kapiteln: der Weg eines Regentropfens, mit 3D-Szene (Three.js / React Three Fiber),
 Kamerafahrten über GSAP ScrollTrigger und Präsentationsmodus für Termine mit Kommunen.
 
 ## Schnellstart
@@ -39,6 +39,13 @@ Gelb markierte Felder enthalten noch `[INFORMATION ERGÄNZEN]`. „Sicherung her
 | Kamerafahrten, Regen, Wasserstand je Kapitel, Partikelzahlen | `src/config/scenes.ts` |
 | Leitfaden / späteres Bezahlsystem | `src/config/products.ts`, `src/lib/commerce.ts` |
 | Logo | `public/assets/logo.svg` (oder `logo.png`) |
+
+**Ansprechpartner:** Name, Funktion und Qualifikation unter „Über uns“ eintragen, dann erscheint die Person. Für ein Foto
+die Datei in `public/assets/` ablegen und in `src/config/site.ts` bei `aboutImage` eintragen.
+
+**Referenzen:** Texte unter „Referenzen“ eintragen und das Kapitel unter „Kapitel & Reihenfolge“ einblenden.
+
+**Vorschaubild beim Teilen:** `public/assets/vorschau.jpg` (1200 × 630), Texte in `index.html` (`og:`-Angaben).
 
 Offene Inhalte sind mit `[INFORMATION ERGÄNZEN]` markiert und auf der Seite gelb hervorgehoben.
 

@@ -1,6 +1,6 @@
 import { brand, hero, ui } from '../content';
 import { chapters } from '../config/site';
-import { goToChapter } from '../lib/navigation';
+import { goToChapter, goToChapterId, hasChapter } from '../lib/navigation';
 import { Chapter } from '../components/Chapter';
 import { Logo } from '../components/Logo';
 
@@ -39,6 +39,18 @@ export function Hero({ staticMode }: { staticMode: boolean }) {
             >
               {hero.cta}
             </a>
+            {hasChapter('leistungen') && (
+              <a
+                className="btn"
+                href="#leistungen"
+                onClick={(e) => {
+                  e.preventDefault();
+                  goToChapterId('leistungen');
+                }}
+              >
+                {hero.ctaServices ?? 'Leistungen'}
+              </a>
+            )}
           </div>
         </div>
       </div>

@@ -70,6 +70,9 @@ export const chapterScenes: Record<ChapterId, SceneKeyframe[]> = {
   'starkregen-spiegel': [
     { at: 0, cam: [6, 70, -64], look: [0, 0, -70], rain: 0.25, water: 0.08, storm: 0.3, fog: 0.005, flow: 1, stations: 0, green: 1, logo: noLogo },
   ],
+  'referenzen': [
+    { at: 0, cam: [30, 30, -44], look: [0, 1, -72], rain: 0.22, water: 0.1, storm: 0.25, fog: 0.006, flow: 0.4, stations: 0, green: 1, logo: noLogo },
+  ],
   'leitfaden': [
     { at: 0, cam: [-22, 24, -26], look: [0, 2, -56], rain: 0.2, water: 0.1, storm: 0.2, fog: 0.006, flow: 0.2, stations: 0, green: 1, logo: noLogo },
   ],
@@ -77,8 +80,9 @@ export const chapterScenes: Record<ChapterId, SceneKeyframe[]> = {
     { at: 0, cam: [-20, 13, -150], look: [0, 2, -96], rain: 0.08, water: 0.2, storm: 0, fog: 0.005, flow: 0.1, stations: 0, green: 1, logo: noLogo },
   ],
   'kontakt': [
-    { at: 0, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0.34, x: 0, y: 0.31, mx: 0, my: 0.36 } },
-    { at: 0.45, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0, x: 0, y: 0.31, mx: 0, my: 0.36 } },
+    { at: 0, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0.3, x: 0, y: 0.32, mx: 0, my: 0.36 } },
+    // Logo ist weg, bevor der Claim beim Weiterscrollen dahinter gerät
+    { at: 0.04, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0, x: 0, y: 0.31, mx: 0, my: 0.36 } },
   ],
 };
 

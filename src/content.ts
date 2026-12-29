@@ -45,6 +45,8 @@ export const sponge = data.sponge;
 export const role = data.role;
 export const process = data.process;
 export const spiegel = data.spiegel;
+// `??`: ältere Entwürfe aus der Pflegeseite kennen neue Bereiche noch nicht
+export const references = data.references ?? published.references;
 export const guide = data.guide;
 export const about = data.about;
 export const contact = data.contact;
