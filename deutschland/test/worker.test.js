@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import { encode } from 'fast-png';
 import { PDFDocument } from 'pdf-lib';
@@ -93,4 +94,9 @@ test('GML mit Loch und Auswahl, Straße wird nie als Grundstück genommen', () =
   assert.equal(f.nummer, '12/3'); assert.equal(f.flaeche, 96); assert.ok(enthaelt(f.ringe, 1, 1)); assert.ok(!enthaelt(f.ringe, 5, 5));
   assert.equal(waehle([quadrat(0, 0, 10, { nutzung: 'Straßenverkehr;100' })], [5, 5], 'A', '1'), null);
   assert.equal(waehle([quadrat(0, 0, 10), quadrat(10, 0, 10, { nummer: '2', lage: 'Aweg 1' })], [5, 5], 'Aweg', '1').eigene[0].nummer, '2');
+});
+test('Beide Cloudflare-Konfigurationen stimmen überein', () => {
+  const lese = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  const [a, b] = [lese('../wrangler.jsonc'), lese('../../wrangler.jsonc')];
+  for (const k of ['name', 'compatibility_date', 'vars']) assert.deepEqual(a[k], b[k]);
 });
