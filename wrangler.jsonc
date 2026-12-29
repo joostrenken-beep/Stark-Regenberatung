@@ -1,0 +1,10 @@
+// Cloudflare: baut und veröffentlicht die zweite Website aus deutschland/, auch wenn dort kein „Root directory“ eingestellt ist.
+// Die bestehende Website läuft weiter über GitHub Pages. "vars" müssen mit deutschland/wrangler.jsonc übereinstimmen (Test prüft das).
+{
+  "name": "starkregen-deutschland",
+  "main": "deutschland/src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "npm --prefix deutschland ci && npm --prefix deutschland run build" },
+  "assets": { "directory": "deutschland/dist", "binding": "ASSETS" },
+  "vars": { "DEMO": "1", "PREIS_CENT": "999" }
+}
