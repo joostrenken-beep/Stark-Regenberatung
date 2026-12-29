@@ -2,8 +2,8 @@
 import proj4 from './projektion.js';
 
 const AVE = 'ave:Flurstueck';
-// ungetestet: Der Dienst antwortet weder der Entwicklungsumgebung noch Cloudflare, Adresse nach öffentlichen Verzeichnissen.
-// Kurze Zeitgrenze, damit der Bericht nicht unnötig wartet.
+// ungetestet: Der Dienst weist Rechenzentren ab, Adresse nach öffentlichen Verzeichnissen. Ob er dem Browser
+// eines Kunden antwortet, ist noch zu prüfen. Kurze Zeitgrenze, damit der Bericht nicht unnötig wartet.
 export const KATASTER = {
   Niedersachsen: { url: 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkis_wfs_einfach', typ: AVE, quelle: '© LGLN ({jahr}), CC BY 4.0' },
   Bremen: { url: 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkishb_wfs_sf', typ: 'adv:AX_Flurstueck', quelle: 'GeoBremen ({jahr}), CC BY 4.0' },
@@ -14,7 +14,7 @@ export const KATASTER = {
   'Rheinland-Pfalz': { url: 'https://geo5.service24.rlp.de/wfs/alkis_rp.fcgi', typ: AVE, quelle: '© GeoBasis-DE / LVermGeoRP ({jahr}), dl-de/by-2-0, www.lvermgeo.rlp.de' },
   Sachsen: { url: 'https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs', typ: AVE, quelle: 'Landesamt für Geobasisinformation Sachsen (GeoSN)' },
   'Thüringen': { url: 'https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs', typ: AVE, quelle: '© GDI-Th, CC BY 4.0' },
-  // Der WFS von NRW weist Rechenzentren ab (auch Cloudflare), die neuere OGC-API antwortet.
+  // Der WFS von NRW weist Rechenzentren ab, die neuere OGC-API antwortet.
   'Nordrhein-Westfalen': { ogc: 'https://ogc-api.nrw.de/lika/v1/collections/flurstueck/items', quelle: 'Geobasis NRW, dl-de/zero-2-0' },
   Hamburg: { ungetestet: true, url: 'https://geodienste.hamburg.de/WFS_HH_ALKIS_vereinfacht', typ: AVE, quelle: 'Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung' },
   'Schleswig-Holstein': { ungetestet: true, url: 'https://service.gdi-sh.de/WFS_SH_ALKIS_vereinf_OpenGBD', typ: AVE, quelle: '© GeoBasis-DE/LVermGeo SH' },
@@ -104,7 +104,7 @@ export async function grundstueck(ort, { holen = fetch } = {}) {
   }
   const url = `${k.url}?${new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: k.typ, SRSNAME: crs,
     BBOX: `${[x - h, y - h, x + h, y + h].map((v) => v.toFixed(1)).join()},${crs}`, COUNT: '500' })}`;
-  const r = await holen(url, { signal: AbortSignal.timeout(k.ungetestet ? 4000 : 12000) });
+  const r = await holen(url, { signal: AbortSignal.timeout(k.ungetestet ? 6000 : 12000) });
   if (!r.ok) throw new Error(`Katasterdienst ${ort.land}: ${r.status}`);
   return auswahl(leseGml(await r.text(), epsg));
 }

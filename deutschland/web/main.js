@@ -1,5 +1,6 @@
 import { Map as Karte, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { geojson, grundstueck } from '../src/flurstueck.js';
 import { KLASSEN, LAYER, WMS } from '../src/hinweiskarte.js';
 
 const $ = (id) => document.getElementById(id);
@@ -37,10 +38,10 @@ async function zeigeGrundstueck(o) {
   const zeichne = (d) => bereit.then(() => { if (ort === o) karte?.getSource('grenze')?.setData(d); });
   zeichne(LEER);
   try {
-    const g = await holen(`/api/grundstueck?adresse=${encodeURIComponent(o.adresse)}`); if (ort !== o) return;
-    p.textContent = g.gefunden ? `Flurstück ${g.nummern.join(', ')}, auf der Karte rot umrandet.${g.art === 'punkt' ? ' Bitte prüfen, ob das Ihr Grundstück ist.' : ''} Grenzen: ${g.quelle}`
+    const g = await grundstueck(o).catch((e) => { console.error(e); return null; }); if (ort !== o) return;
+    p.textContent = g ? `Flurstück ${g.eigene.map((f) => f.nummer).join(', ')}, auf der Karte rot umrandet.${g.art === 'punkt' ? ' Bitte prüfen, ob das Ihr Grundstück ist.' : ''} Grenzen: ${g.quelle}`
       : 'Die Grundstücksgrenze ist hier gerade nicht verfügbar. Der Bericht enthält dann nur die Wassertiefen rund um die Adresse, ohne Grenze und Zufluss.';
-    if (g.gefunden) zeichne(g.grenzen);
+    if (g) zeichne(geojson(g));
   } catch { p.textContent = ''; }
 }
 
@@ -68,25 +69,31 @@ $('suche').addEventListener('submit', async (e) => {
 
 $('kaufen').addEventListener('click', async () => {
   $('kaufen').disabled = true;
-  try { location.href = (await holen('/api/kauf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adresse: ort.adresse, zustimmung: true }) })).url; }
-  catch (err) { $('meldung').textContent = err.message; knopf(); }
+  try {
+    // Vor der Zahlung prüfen, ob sich der Bericht auf diesem Gerät wirklich erstellen lässt
+    if (!info.demo) {
+      $('meldung').textContent = 'Wir prüfen kurz, ob der Bericht erstellt werden kann …';
+      await (await import('./bericht.js')).bericht(ort, true).catch((e) => { console.error(e); throw new Error('Der Bericht lässt sich gerade nicht erstellen. Es wurde nichts berechnet. Bitte später erneut versuchen.'); });
+    }
+    location.href = (await holen('/api/kauf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adresse: ort.adresse, zustimmung: true }) })).url;
+  } catch (err) { $('meldung').textContent = err.message; knopf(); }
 });
 
 const p = new URLSearchParams(location.search);
 if (p.has('kauf') || p.has('demo')) {
-  $('fertig').hidden = false; $('direkt').href = `/api/bericht${location.search}`;
+  $('fertig').hidden = false;
   let datei = null;
   // Der Bericht wird sofort vorbereitet. Gespeichert wird erst beim Tippen, denn iPhone und App-Browser
   // blockieren Downloads, die erst lange nach dem Tippen starten.
   const vorbereiten = async () => {
     $('laden').disabled = true; $('laden').textContent = 'Bericht wird erstellt …'; $('ladeInfo').textContent = 'Das dauert meist 10 bis 30 Sekunden. Bitte lassen Sie die Seite offen.';
     try {
-      const r = await fetch(`/api/bericht${location.search}`);
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || 'Der Bericht konnte gerade nicht erstellt werden. Bitte versuchen Sie es erneut.');
-      datei = new File([await r.blob()], 'Starkregen-Bericht.pdf', { type: 'application/pdf' });
+      const { ort: o, muster } = await holen(`/api/bericht${location.search}`);
+      const { bericht } = await import('./bericht.js');
+      datei = new File([await bericht(o, muster)], 'Starkregen-Bericht.pdf', { type: 'application/pdf' });
       $('oeffnen').href = URL.createObjectURL(datei); $('oeffnen').hidden = false;
       $('laden').textContent = 'Bericht speichern'; $('ladeInfo').textContent = 'Ihr Bericht ist fertig.';
-    } catch (err) { $('laden').textContent = 'Erneut versuchen'; $('ladeInfo').textContent = err instanceof TypeError ? 'Die Verbindung wurde unterbrochen. Bitte versuchen Sie es erneut.' : err.message; }
+    } catch (err) { $('laden').textContent = 'Erneut versuchen'; $('ladeInfo').textContent = err instanceof TypeError ? 'Die Verbindung wurde unterbrochen. Bitte versuchen Sie es erneut.' : err.message; console.error(err); }
     $('laden').disabled = false;
   };
   $('laden').addEventListener('click', async () => {
