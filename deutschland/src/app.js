@@ -8,14 +8,13 @@ const json = (d, status = 200) => Response.json(d, { status, headers: { 'Cache-C
 const demo = (env) => env.DEMO === '1';
 const preis = (env) => { const p = Number(env.PREIS_CENT); return Number.isInteger(p) && p >= 50 ? p : null; };
 
-async function suche(q, env) {
-  q = (q || '').trim();
-  if (q.length < 5 || q.length > 200) throw new Fehler(400, 'Bitte Straße, Hausnummer und Ort eingeben.');
+async function nominatim(q, env) {
   const url = `${env.GEOCODER || 'https://nominatim.openstreetmap.org/search'}?${new URLSearchParams({
     format: 'jsonv2', addressdetails: '1', limit: '5', countrycodes: 'de', 'accept-language': 'de', q })}`;
-  const r = await fetch(url, { headers: { 'User-Agent': env.USER_AGENT || 'starkregen-bericht/0.1' }, cf: { cacheTtl: 86400, cacheEverything: true } });
-  if (!r.ok) throw new Fehler(502, 'Die Adresssuche ist gerade nicht erreichbar.');
-  const treffer = (await r.json()).filter((t) => t.address?.house_number).map((t) => {
+  const r = await fetch(url, { headers: { 'User-Agent': env.USER_AGENT || 'starkregen-bericht/0.1' }, cf: { cacheTtl: 86400, cacheEverything: true }, signal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (!r?.ok) throw new Fehler(502, 'Die Adresssuche ist gerade nicht erreichbar. Bitte in einer Minute erneut versuchen.');
+  const alle = await r.json();
+  const treffer = alle.filter((t) => t.address?.house_number).map((t) => {
     const a = t.address; const stadt = a.city || a.town || a.village || a.municipality || '';
     // Stadtstaaten: Nominatim liefert dort nicht immer "state"
     const land = a.state || (['Berlin', 'Hamburg'].includes(stadt) ? stadt : '');
@@ -23,13 +22,26 @@ async function suche(q, env) {
       strasse: a.road || a.place || a.hamlet || '', nr: a.house_number,
       land, lon: Number(t.lon), lat: Number(t.lat), verfuegbar: LAENDER.has(land) };
   });
-  return treffer.filter((o, i) => treffer.findIndex((p) => p.adresse === o.adresse) === i);
+  return { alle, treffer: treffer.filter((o, i) => treffer.findIndex((p) => p.adresse === o.adresse) === i) };
+}
+
+async function suche(q, env) {
+  q = (q || '').trim();
+  if (q.length < 5 || q.length > 200) throw new Fehler(400, 'Bitte Straße, Hausnummer und Ort eingeben.');
+  const { alle, treffer } = await nominatim(q, env);
+  if (treffer.length) return treffer;
+  const ohnePlz = q.replace(/\b\d{5}\b/g, '');
+  if (!/\d/.test(ohnePlz)) throw new Fehler(404, 'Bitte auch die Hausnummer eingeben, zum Beispiel „Am Markt 21, Bremen“.');
+  // Nicht jede Hausnummer mit Buchstaben ist verzeichnet: „12a“ dann als „12“ anbieten, der Kunde bestätigt
+  const ohneBuchstabe = q.replace(/\b(\d{1,4})\s?[a-z]\b/i, '$1');
+  if (ohneBuchstabe !== q) { const e = (await nominatim(ohneBuchstabe, env)).treffer; if (e.length) return e.map((o) => ({ ...o, ersatz: true })); }
+  throw new Fehler(404, alle.length ? 'Die Straße ist bekannt, aber diese Hausnummer fehlt im Adressverzeichnis. Bitte versuchen Sie eine Hausnummer direkt daneben.' : 'Diese Adresse wurde nicht gefunden. Bitte Straße, Hausnummer und Ort prüfen.');
 }
 
 // Ort nie ungeprüft vom Browser übernehmen: Bundesland und Punkt kommen aus der eigenen Adresssuche.
 async function ortPruefen(adresse, env) {
   const ort = (await suche(adresse, env))[0];
-  if (!ort) throw new Fehler(404, 'Adresse nicht gefunden.');
+  if (ort.ersatz) throw new Fehler(404, 'Adresse nicht gefunden.');
   if (!ort.verfuegbar) throw new Fehler(409, `Für ${ort.land || 'diese Adresse'} gibt es noch keinen Bericht.`);
   return ort;
 }

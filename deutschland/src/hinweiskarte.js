@@ -158,7 +158,7 @@ export async function standortDaten(lon, lat, { holen = fetch, wms = WMS, eigene
     let stufe = 0; let nass = 0;
     raster.stufen.forEach((k, c) => { if (innen(c % kante, (c / kante) | 0)) { if (k) nass++; if (k > stufe) stufe = k; } });
     // Zentimeterwerte sind eine Ergänzung: Fällt die Punktabfrage aus, bleibt der Bericht bei den Klassen.
-    const werte = stufe ? await Promise.all(punkte.map((p) => tiefeCm(wms, LAYER[s.id], box, kante, p, holen).catch(() => null))) : [];
+    const werte = stufe ? await Promise.all(punkte.map((p) => tiefeCm(wms, LAYER[s.id], box, kante, p, holen).catch(() => tiefeCm(wms, LAYER[s.id], box, kante, p, holen)).catch(() => null))) : [];
     // Nur Werte übernehmen, die zur Farbe der Karte passen (Bildpunkte liegen teils auf Zellgrenzen)
     const cm = werte.filter((v) => v !== null && v >= KLASSEN[stufe].abCm && v <= (KLASSEN[stufe + 1]?.abCm ?? Infinity));
     return { ...s, png, kante, umkreise: auswerten(raster), bereich: { stufe, text: KLASSEN[stufe].text, nassM2: nass }, cmMax: cm.length ? Math.max(...cm) : null };

@@ -10,6 +10,7 @@ Die Wassertiefen werden nicht neu berechnet. Quelle ist die Hinweiskarte Starkre
 
 ## Aufbau
 - `web/` Oberfläche, `src/app.js` Server (Adresssuche, Kauf, Freigabe nach Zahlung)
+- `web/ansicht.js` zeigt das PDF auf der Seite (pdf.js), `web/karte.js` die Karte. Beide werden getrennt geladen
 - `src/berichtDaten.js` erstellt den Bericht im Browser des Kunden. So reicht der Gratis-Tarif von Cloudflare (10 ms Rechenzeit je Aufruf). Die Zahlung prüft der Server. Wer den öffentlichen Programmcode versteht, könnte sich trotzdem ohne Zahlung einen Bericht bauen.
 - `src/hinweiskarte.js` liest die Karte aus: Legendenfarben werden zu Tiefenklassen, unbekannte Farben brechen ab
 - `src/flurstueck.js` holt die Grundstücksgrenze aus den offenen ALKIS-Diensten der Länder (Suche über die Anschrift, sonst über den Adresspunkt)

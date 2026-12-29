@@ -113,3 +113,12 @@ test('Flurstücke als GeoJSON (NRW)', () => {
   const [f] = leseGeojson({ features: [{ properties: { flstnrzae: '304', flstnrnen: '2', lagebeztxt: 'Domkloster 4', flaeche: 92 }, geometry: { type: 'MultiPolygon', coordinates: [[ring]] } }, { properties: {}, geometry: null }] });
   assert.equal(f.nummer, '304/2'); assert.ok(enthaelt(f.ringe, 5, 5)); assert.equal(waehle([f], [5, 5], 'Domkloster', '4').art, 'anschrift');
 });
+test('Suche: Hausnummer mit Buchstabe, fehlende Hausnummer, Ausfall', async () => {
+  const strasse = [{ lon: '8', lat: '53', address: { road: 'Weg' } }];
+  globalThis.fetch = async (u) => Response.json(/12a/.test(u) ? strasse : treffer('Bremen'));
+  const [o] = await (await ruf('/api/suche?q=Weg 12a, Ort')).json(); assert.equal(o.ersatz, true);
+  globalThis.fetch = async () => Response.json(strasse);
+  assert.match((await (await ruf('/api/suche?q=Weg 99, 28195 Ort')).json()).fehler, /Hausnummer fehlt/);
+  assert.match((await (await ruf('/api/suche?q=Weg, 28195 Ort')).json()).fehler, /auch die Hausnummer/);
+  globalThis.fetch = async () => { throw new Error('weg'); }; assert.equal((await ruf('/api/suche?q=Weg 1, Ort')).status, 502);
+});
