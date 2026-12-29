@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import { encode } from 'fast-png';
 import { PDFDocument } from 'pdf-lib';
-import { erstelleWorker } from '../src/app.js';
+import { worker } from '../src/app.js';
+import { erstelleBericht } from '../src/berichtDaten.js';
 import { abfluss, zufluss } from '../src/einzugsgebiet.js';
-import { enthaelt, lagePasst, leseGml, waehle } from '../src/flurstueck.js';
+import { enthaelt, lagePasst, leseGeojson, leseGml, waehle } from '../src/flurstueck.js';
 import { ladeBild, auswerten, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
-const worker = erstelleWorker(async () => { throw new Error('kein Gelände im Test'); });
 const echt = globalThis.fetch;
 afterEach(() => { globalThis.fetch = echt; });
 function png(farbe, n = 120) { // farbiges Quadrat 20 m östlich der Mitte, sonst transparent
@@ -17,13 +17,13 @@ function png(farbe, n = 120) { // farbiges Quadrat 20 m östlich der Mitte, sons
   return encode({ width: n, height: n, data, channels: 4, depth: 8 });
 }
 const treffer = (state) => [{ lon: '8.8', lat: '53.07', address: { road: 'Teststraße', house_number: '1', postcode: '28195', city: 'Ort', state } }];
-function mock({ land = 'Bremen', farbe = [110, 153, 255], bezahlt = 'paid' } = {}) {
+function mock({ land = 'Bremen', farbe = [110, 153, 255], bezahlt = 'paid', karte = 200 } = {}) {
   const rufe = [];
   globalThis.fetch = async (u, o) => {
     u = String(u); rufe.push({ u, o });
     if (u.includes('nominatim')) return Response.json(treffer(land));
     if (u.includes('GetFeatureInfo')) return Response.json({ features: [{ properties: { Tiefe: 88 } }] });
-    if (u.includes('wms_')) return new Response(png(farbe), { headers: { 'content-type': 'image/png' } });
+    if (u.includes('wms_')) return new Response(png(farbe), { status: karte, headers: { 'content-type': 'image/png' } });
     if (u.includes('stripe') && o.method === 'POST') return Response.json({ url: 'https://checkout.stripe.com/x' });
     return Response.json({ payment_status: bezahlt, metadata: { produkt: 'starkregen-bericht', adresse: 'Teststraße 1, 28195 Ort', land, lon: '8.8', lat: '53.07' } });
   };
@@ -57,7 +57,7 @@ test('kein Kauf ohne Zustimmung, in Bayern, bei Kartenfehler oder ohne Preis', a
   mock(); assert.equal((await ruf('/api/kauf', { ...kauf, zustimmung: false })).status, 400);
   let rufe = mock({ land: 'Bayern' }); assert.equal((await ruf('/api/kauf', kauf)).status, 409);
   assert.ok(!rufe.some((x) => x.u.includes('stripe')));
-  rufe = mock({ farbe: [1, 2, 3] }); assert.equal((await ruf('/api/kauf', kauf)).status, 502);
+  rufe = mock({ karte: 503 }); assert.equal((await ruf('/api/kauf', kauf)).status, 502);
   assert.ok(!rufe.some((x) => x.u.includes('stripe')));
   mock(); assert.equal((await ruf('/api/kauf', kauf, { ...env, PREIS_CENT: '' })).status, 503);
 });
@@ -65,8 +65,10 @@ test('Bericht nur nach Zahlung', async () => {
   mock({ bezahlt: 'unpaid' }); assert.equal((await ruf('/api/bericht?kauf=cs_test_1')).status, 402);
   mock(); assert.equal((await ruf('/api/bericht?demo=Teststraße 1, Ort')).status, 404);
   mock(); const r = await ruf('/api/bericht?kauf=cs_test_1');
-  assert.equal(r.headers.get('content-type'), 'application/pdf');
-  assert.equal((await PDFDocument.load(await r.arrayBuffer())).getPageCount(), 2);
+  const { ort, muster } = await r.json(); assert.equal(ort.adresse, 'Teststraße 1, 28195 Ort'); assert.equal(muster, false);
+  const kein = async () => { throw new Error('kein Gelände im Test'); };
+  assert.equal((await PDFDocument.load(await erstelleBericht(ort, muster, kein))).getPageCount(), 2);
+  mock({ farbe: [1, 2, 3] }); await assert.rejects(erstelleBericht(ort, muster, kein), /Unbekannte Farbe/);
 });
 
 const quadrat = (x, y, a, extra = {}) => ({ nummer: '1', lage: '', nutzung: '', ringe: [[[x, y], [x + a, y], [x + a, y + a], [x, y + a], [x, y]]], ...extra });
@@ -98,11 +100,16 @@ test('GML mit Loch und Auswahl, Straße wird nie als Grundstück genommen', () =
 test('Beide Cloudflare-Konfigurationen stimmen überein', () => {
   const lese = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   const [a, b] = [lese('../wrangler.jsonc'), lese('../../wrangler.jsonc')];
-  for (const k of ['name', 'compatibility_date', 'vars']) assert.deepEqual(a[k], b[k]);
+  for (const k of ['name', 'compatibility_date', 'vars', 'previews']) assert.deepEqual(a[k], b[k]);
 });
 test('Hängender Kartendienst: der zweite Versuch rettet das Bild, Dauerfehler werden gemeldet', async () => {
   const png = () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }); let n = 0;
   const haengt = (u, { signal }) => (n++ ? Promise.resolve(png()) : new Promise((_, r) => { signal.addEventListener('abort', () => r(signal.reason)); }));
   assert.deepEqual(await ladeBild('x', haengt, { abstand: 20 }), new Uint8Array([1])); assert.equal(n, 2);
   let m = 0; await assert.rejects(ladeBild('x', async () => { m++; return new Response('', { status: 503 }); }, { abstand: 20 }), /503/); assert.equal(m, 4);
+});
+test('Flurstücke als GeoJSON (NRW)', () => {
+  const ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+  const [f] = leseGeojson({ features: [{ properties: { flstnrzae: '304', flstnrnen: '2', lagebeztxt: 'Domkloster 4', flaeche: 92 }, geometry: { type: 'MultiPolygon', coordinates: [[ring]] } }, { properties: {}, geometry: null }] });
+  assert.equal(f.nummer, '304/2'); assert.ok(enthaelt(f.ringe, 5, 5)); assert.equal(waehle([f], [5, 5], 'Domkloster', '4').art, 'anschrift');
 });

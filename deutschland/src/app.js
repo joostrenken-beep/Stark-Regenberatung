@@ -1,7 +1,6 @@
-import { berichtPdf, gebietAusschnitt } from './bericht.js';
-import { einzugsgebiet } from './einzugsgebiet.js';
-import { geojson, grundstueck } from './flurstueck.js';
-import { LAENDER, WMS, WMS_BASIS, bbox, kanteFuer, kartenUrl, ladeBild, standortDaten } from './hinweiskarte.js';
+// Der Server macht nur leichte Aufgaben (Adresssuche, Kauf, Freigabe). Den Bericht rechnet der Browser des Kunden
+// (`berichtDaten.js`), denn der Gratis-Tarif von Cloudflare erlaubt nur 10 ms Rechenzeit je Aufruf.
+import { AUSSCHNITT, LAENDER, LAYER, WMS, bbox, kartenUrl, ladeBild } from './hinweiskarte.js';
 import { checkoutDaten, stripe } from './stripe.js';
 
 class Fehler extends Error { constructor(status, text) { super(text); this.status = status; } }
@@ -35,39 +34,10 @@ async function ortPruefen(adresse, env) {
   return ort;
 }
 
-const basisKarte = (env, box, px) => ladeBild(kartenUrl(env.WMS_BASIS || WMS_BASIS, 'de_basemapde_web_raster_farbe', box, px, false)).catch(() => null);
-
-// Grundstück und Zufluss sind Ergänzungen: Fällt ein Landesdienst aus, sagt der Bericht das und zeigt den Rest.
-export async function berichtDaten(ort, env, decodeWebp) {
-  const g = await grundstueck(ort).catch((e) => { console.error(e); return null; });
-  const box = bbox(ort.lon, ort.lat, kanteFuer(ort.lon, ort.lat, g?.eigene));
-  const [basisPng, szenarien, zufluss] = await Promise.all([
-    basisKarte(env, box, 900),
-    standortDaten(ort.lon, ort.lat, { wms: env.WMS || WMS, eigene: g?.eigene }),
-    g ? einzugsgebiet(g, { decodeWebp }).catch((e) => { console.error(e); return null; }) : null,
-  ]);
-  const ausschnitt = zufluss && gebietAusschnitt(zufluss);
-  const zuflussBasis = ausschnitt && await basisKarte(env, ausschnitt.box, 1100);
-  return { ...ort, szenarien, box, grundstueck: g, zufluss, ausschnitt, basisPng, zuflussBasis };
-}
-
-async function pdfAntwort(ort, env, muster, decodeWebp) {
-  const pdf = await berichtPdf({ ...await berichtDaten(ort, env, decodeWebp), muster });
-  return new Response(pdf, { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store',
-    'Content-Disposition': 'inline; filename="Starkregen-Bericht.pdf"' } });
-}
-
-async function api(req, env, url, decodeWebp) {
+async function api(req, env, url) {
   const weg = `${req.method} ${url.pathname}`;
   if (weg === 'GET /api/info') return json({ preisCent: preis(env), demo: demo(env), kaufMoeglich: demo(env) || !!(env.STRIPE_SECRET_KEY && preis(env)) });
   if (weg === 'GET /api/suche') return json(await suche(url.searchParams.get('q'), env));
-
-  // Zeigt vor dem Kauf, welches Grundstück der Bericht behandelt
-  if (weg === 'GET /api/grundstueck') {
-    const ort = await ortPruefen(url.searchParams.get('adresse'), env);
-    const g = await grundstueck(ort).catch((e) => { console.error(e); return null; });
-    return json(g ? { gefunden: true, art: g.art, nummern: g.eigene.map((f) => f.nummer), quelle: g.quelle, grenzen: geojson(g) } : { gefunden: false });
-  }
 
   if (weg === 'POST /api/kauf') {
     const b = await req.json().catch(() => ({}));
@@ -75,32 +45,33 @@ async function api(req, env, url, decodeWebp) {
     const ort = await ortPruefen(b.adresse, env);
     if (demo(env)) return json({ url: `/?demo=${encodeURIComponent(ort.adresse)}` });
     if (!env.STRIPE_SECRET_KEY || !preis(env)) throw new Fehler(503, 'Der Verkauf ist noch nicht freigeschaltet.');
-    // Vor der Zahlung prüfen, ob sich der Bericht wirklich erstellen lässt.
-    await standortDaten(ort.lon, ort.lat, { wms: env.WMS || WMS });
+    // Nichts verkaufen, wenn der Kartendienst ausfällt. Den ganzen Bericht prüft vorher schon der Browser.
+    await ladeBild(kartenUrl(env.WMS || WMS, LAYER.agw, bbox(ort.lon, ort.lat), AUSSCHNITT));
     const s = await stripe(env, 'POST', 'checkout/sessions', checkoutDaten({ ort, preisCent: preis(env), ursprung: url.origin }));
     return json({ url: s.url });
   }
 
+  // Gibt nach geprüfter Zahlung die gekaufte Adresse für den Bericht frei
   if (weg === 'GET /api/bericht') {
-    if (demo(env) && url.searchParams.has('demo')) return pdfAntwort(await ortPruefen(url.searchParams.get('demo'), env), env, true, decodeWebp);
+    if (demo(env) && url.searchParams.has('demo')) return json({ ort: await ortPruefen(url.searchParams.get('demo'), env), muster: true });
     const id = url.searchParams.get('kauf') || '';
     if (!/^cs_[A-Za-z0-9_]+$/.test(id) || !env.STRIPE_SECRET_KEY) throw new Fehler(404, 'Kauf nicht gefunden.');
     const s = await stripe(env, 'GET', `checkout/sessions/${id}`);
     if (s.metadata?.produkt !== 'starkregen-bericht') throw new Fehler(404, 'Kauf nicht gefunden.');
     if (s.payment_status !== 'paid') throw new Fehler(402, 'Die Zahlung ist noch nicht bestätigt. Bitte später erneut versuchen.');
     const m = s.metadata;
-    return pdfAntwort({ adresse: m.adresse, land: m.land, strasse: m.strasse || '', nr: m.nr || '', lon: Number(m.lon), lat: Number(m.lat) }, env, false, decodeWebp);
+    return json({ ort: { adresse: m.adresse, land: m.land, strasse: m.strasse || '', nr: m.nr || '', lon: Number(m.lon), lat: Number(m.lat) }, muster: false });
   }
   throw new Fehler(404, 'Nicht gefunden.');
 }
 
-export const erstelleWorker = (decodeWebp) => ({
+export const worker = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    try { return await api(req, env, url, decodeWebp); } catch (e) {
+    try { return await api(req, env, url); } catch (e) {
       if (!(e instanceof Fehler)) console.error(e);
       return json({ fehler: e instanceof Fehler ? e.message : 'Das hat gerade nicht geklappt. Bitte später erneut versuchen.' }, e.status || 502);
     }
   },
-});
+};

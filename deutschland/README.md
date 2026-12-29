@@ -9,7 +9,8 @@ Die Wassertiefen werden nicht neu berechnet. Quelle ist die Hinweiskarte Starkre
     npm run deploy   # Cloudflare Workers
 
 ## Aufbau
-- `web/` Oberfläche, `src/app.js` Server (Adresssuche, Kauf, Bericht)
+- `web/` Oberfläche, `src/app.js` Server (Adresssuche, Kauf, Freigabe nach Zahlung)
+- `src/berichtDaten.js` erstellt den Bericht im Browser des Kunden. So reicht der Gratis-Tarif von Cloudflare (10 ms Rechenzeit je Aufruf). Die Zahlung prüft der Server. Wer den öffentlichen Programmcode versteht, könnte sich trotzdem ohne Zahlung einen Bericht bauen.
 - `src/hinweiskarte.js` liest die Karte aus: Legendenfarben werden zu Tiefenklassen, unbekannte Farben brechen ab
 - `src/flurstueck.js` holt die Grundstücksgrenze aus den offenen ALKIS-Diensten der Länder (Suche über die Anschrift, sonst über den Adresspunkt)
 - `src/einzugsgebiet.js` bestimmt aus dem amtlichen Geländemodell (DGM1 über Mapterhorn), von welchen Flächen Wasser zuläuft (Priority-Flood, 2-m-Raster auf 800 m, bei großen Gebieten 8 m auf 4 km)
@@ -28,8 +29,8 @@ Danach wird jede Änderung auf `main` automatisch veröffentlicht.
 2. Preis in `wrangler.jsonc` prüfen (`PREIS_CENT`), `DEMO` auf `0`, `wrangler secret put STRIPE_SECRET_KEY`
 3. Impressum, Datenschutz, AGB und Widerrufsbelehrung ergänzen und rechtlich prüfen lassen. In Stripe unter „Customer emails“ den Versand für erfolgreiche Zahlungen einschalten: Damit geht die Rechnung samt Bestätigung zum Widerrufsrecht per E-Mail an den Kunden (nur im Live-Betrieb)
 4. Adresssuche: Nominatim erlaubt höchstens 1 Anfrage pro Sekunde und keine Zusagen. Bei mehr Verkehr `GEOCODER` auf einen bezahlten, Nominatim-kompatiblen Dienst stellen
-5. Katasterdienste von Nordrhein-Westfalen, Hamburg, Schleswig-Holstein und Sachsen-Anhalt prüfen (`ungetestet` in `src/flurstueck.js`), samt Lizenz und Quellenvermerk. Antwortet ein Dienst nicht, entsteht der Bericht ohne Grenze und Zufluss.
-6. Cloudflare Workers Paid buchen: Ein Bericht braucht 1 bis 2 Sekunden Rechenzeit, gratis sind 10 Millisekunden
+5. Katasterdienste von Hamburg, Schleswig-Holstein und Sachsen-Anhalt im Browser prüfen: Sie weisen Rechenzentren ab (`ungetestet` in `src/flurstueck.js`), samt Lizenz und Quellenvermerk. Antwortet ein Dienst nicht, entsteht der Bericht ohne Grenze und Zufluss.
+6. Datenschutzerklärung: Der Browser des Kunden ruft BKG, Katasterdienste der Länder und Mapterhorn direkt ab, sie sehen dabei seine IP-Adresse
 7. `noindex` in `web/index.html` entfernen
 
 Bayern, Baden-Württemberg und das Saarland sind gesperrt (`LAENDER` in `src/hinweiskarte.js`), weil dort Daten fehlen (im Saarland das extreme Szenario). Der Kartendienst liefert dort leere Bilder, die sonst wie „trocken“ aussähen.

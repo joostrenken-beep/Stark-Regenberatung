@@ -6,5 +6,7 @@
   "compatibility_date": "2026-12-01",
   "build": { "command": "npm --prefix deutschland ci && npm --prefix deutschland run build" },
   "assets": { "directory": "deutschland/dist", "binding": "ASSETS" },
-  "vars": { "DEMO": "1", "PREIS_CENT": "999" }
+  "vars": { "DEMO": "1", "PREIS_CENT": "999" },
+  // Für Vorschau-Builds von Pull Requests vorgeschrieben, immer im Testbetrieb
+  "previews": { "vars": { "DEMO": "1", "PREIS_CENT": "999" } }
 }
