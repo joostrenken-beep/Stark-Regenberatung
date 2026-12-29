@@ -1,8 +1,33 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { AUSSCHNITT, KLASSEN } from './hinweiskarte.js';
+import { encode } from 'fast-png';
+import { KLASSEN } from './hinweiskarte.js';
 
 const DUNKEL = rgb(0.21, 0.27, 0.31); const BLAU = rgb(0.23, 0.44, 0.69); const GRAU = rgb(0.4, 0.46, 0.52);
+const ROT = rgb(0.85, 0.1, 0.1);
 const c = ([r, g, b]) => rgb(r / 255, g / 255, b / 255);
+
+// Quadratischer Kartenausschnitt um das Einzugsgebiet samt halbtransparentem Bild der zulaufenden Flächen
+export function gebietAusschnitt({ n, zelle, x0, y1, gebiet, eigen }) {
+  let a = n; let b = n; let c = 0; let d = 0;
+  gebiet.forEach((g, i) => { if (g) { const x = i % n; const y = (i / n) | 0; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); } });
+  const k = Math.min(n, Math.ceil(Math.max((c - a) * 1.25, (d - b) * 1.25, 120 / zelle)));
+  const sx = Math.max(0, Math.min(n - k, Math.round((a + c - k) / 2))); const sy = Math.max(0, Math.min(n - k, Math.round((b + d - k) / 2)));
+  const data = new Uint8Array(k * k * 4);
+  for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const q = (sy + y) * n + sx + x; if (gebiet[q] && !eigen[q]) data.set([240, 140, 0, 110], (y * k + x) * 4); }
+  return { box: [x0 + sx * zelle, y1 - (sy + k) * zelle, x0 + (sx + k) * zelle, y1 - sy * zelle], png: encode({ width: k, height: k, data, channels: 4, depth: 8 }) };
+}
+
+const flaeche = (m2) => (m2 >= 10000 ? `${(m2 / 10000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} ha` : `${(Math.round(m2 / 10) * 10).toLocaleString('de-DE')} m²`);
+
+// Strecke auf das Kartenfeld zuschneiden (Liang-Barsky)
+function kappe([x1, y1], [x2, y2], [l, u, r, o]) {
+  let t0 = 0; let t1 = 1; const dx = x2 - x1; const dy = y2 - y1;
+  for (const [p, q] of [[-dx, x1 - l], [dx, r - x1], [-dy, y1 - u], [dy, o - y1]]) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    const t = q / p; if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+  }
+  return t0 < t1 ? [[x1 + t0 * dx, y1 + t0 * dy], [x1 + t1 * dx, y1 + t1 * dy]] : null;
+}
 
 function umbruch(text, font, size, breite) {
   const zeilen = []; let z = '';
@@ -13,7 +38,7 @@ function umbruch(text, font, size, breite) {
   return [...zeilen, z];
 }
 
-export async function berichtPdf({ adresse, land, szenarien, basisPng, datum = new Date(), muster = false }) {
+export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grundstueck, zufluss, ausschnitt, zuflussBasis, datum = new Date(), muster = false }) {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const fett = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -36,26 +61,41 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, datum = n
   text('stark! Regenberatung', { size: 11, f: fett, color: BLAU, nach: 18 });
   text('Starkregen-Bericht', { size: 24, f: fett, nach: 4 });
   text(adresse, { size: 12, f: fett, nach: 2 });
-  text(`${land} · erstellt am ${tag}`, { color: GRAU, nach: 8 });
+  text(`${land} · erstellt am ${tag}`, { color: GRAU, nach: grundstueck ? 2 : 8 });
+  if (grundstueck) {
+    const e = grundstueck.eigene; const m2 = e.reduce((s, f) => s + (f.flaeche || 0), 0);
+    text(`Flurstück ${e.map((f) => f.nummer).join(', ')}${e[0].gemarkung ? `, Gemarkung ${e[0].gemarkung}` : ''}${m2 ? `, amtliche Fläche ${flaeche(m2)}` : ''}`, { color: GRAU, nach: 8 });
+  }
+  const grenze = (ox, oy, kante, b) => {
+    const m = kante / (b[2] - b[0]); const p = ([gx, gy]) => [ox + (gx - b[0]) * m, oy + (gy - b[1]) * m];
+    for (const f of grundstueck?.eigene || []) for (const r of f.ringe) for (let i = 1; i < r.length; i++) {
+      const l = kappe(p(r[i - 1]), p(r[i]), [ox, oy, ox + kante, oy + kante]);
+      if (l) seite.drawLine({ start: { x: l[0][0], y: l[0][1] }, end: { x: l[1][0], y: l[1][1] }, thickness: 1.8, color: ROT });
+    }
+  };
 
   titel('Was die amtliche Karte zeigt');
   const spalten = [50, 215, 380];
-  const kopf = ['Umkreis um den Adresspunkt', ...szenarien.map((s) => s.name)];
+  const kopf = [grundstueck ? 'Bereich' : 'Umkreis um den Adresspunkt', ...szenarien.map((s) => s.name)];
   kopf.forEach((t, i) => seite.drawText(t, { x: spalten[i], y, size: 9.5, font: fett, color: DUNKEL }));
   y -= 18;
-  szenarien[0].umkreise.forEach((u, i) => {
-    seite.drawText(`${u.radius} m`, { x: spalten[0], y, size: 10.5, font, color: DUNKEL });
+  const zeilen = szenarien[0].umkreise.map((u, i) => [grundstueck ? `Umkreis ${u.radius} m` : `${u.radius} m`, (s) => s.umkreise[i]]);
+  if (grundstueck) zeilen.unshift(['Ihr Grundstück', (s) => s.bereich]);
+  zeilen.forEach(([name, wert], i) => {
+    seite.drawText(name, { x: spalten[0], y, size: 10.5, font: grundstueck && !i ? fett : font, color: DUNKEL });
     szenarien.forEach((s, k) => {
-      const e = s.umkreise[i]; const farbe = KLASSEN[e.stufe].rgb;
+      const e = wert(s); const farbe = KLASSEN[e.stufe].rgb;
       seite.drawRectangle({ x: spalten[k + 1], y: y - 1, width: 10, height: 10, color: farbe ? c(farbe) : rgb(1, 1, 1), borderColor: GRAU, borderWidth: 0.5 });
       seite.drawText(e.text, { x: spalten[k + 1] + 16, y, size: 10.5, font, color: DUNKEL });
     });
     y -= 18;
   });
   y -= 4;
-  const cm = szenarien.filter((s) => s.cm15 !== null && s.cm15 !== undefined);
-  if (cm.length) text(`Höchster abgefragter Einzelwert im Umkreis von 15 m: ${cm.map((s) => `${Math.round(s.cm15)} cm (${s.name})`).join(', ')}. Stichprobe an den tiefsten Stellen, einzelne Punkte können darüber liegen.`);
-  text('Angegeben ist jeweils die höchste Wassertiefen-Klasse, die im Umkreis vorkommt. '
+  const bereich = grundstueck ? 'auf dem Grundstück' : 'im Umkreis von 15 m';
+  const cm = szenarien.filter((s) => Number.isFinite(s.cmMax));
+  if (cm.length) text(`Höchster abgefragter Einzelwert ${bereich}: ${cm.map((s) => `${Math.round(s.cmMax)} cm (${s.name})`).join(', ')}. Stichprobe an den tiefsten Stellen, einzelne Punkte können darüber liegen.`);
+  if (cm.length === 2 && cm[1].cmMax < cm[0].cmMax) text('Dass der Wert im extremen Ereignis hier niedriger ist, steht so in der amtlichen Karte.', { size: 9, color: GRAU });
+  text('Angegeben ist jeweils die höchste Wassertiefen-Klasse, die in dem Bereich vorkommt. '
     + szenarien.map((s) => `${s.name}: ${s.info}.`).join(' '), { size: 9, color: GRAU });
 
   const basis = basisPng ? await pdf.embedPng(basisPng) : null;
@@ -66,7 +106,8 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, datum = n
     if (basis) seite.drawImage(basis, { x, y: by, width: kante, height: kante });
     seite.drawImage(await pdf.embedPng(s.png), { x, y: by, width: kante, height: kante, opacity: 0.75 });
     seite.drawRectangle({ x, y: by, width: kante, height: kante, borderColor: GRAU, borderWidth: 0.7 });
-    seite.drawCircle({ x: x + kante / 2, y: by + kante / 2, size: 4, borderColor: rgb(0.85, 0.1, 0.1), borderWidth: 2 });
+    if (grundstueck) grenze(x, by, kante, box);
+    else seite.drawCircle({ x: x + kante / 2, y: by + kante / 2, size: 4, borderColor: ROT, borderWidth: 2 });
   }
   y = oben - kante - 14;
   let lx = 50;
@@ -75,17 +116,51 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, datum = n
     seite.drawText(k.text, { x: lx + 11, y, size: 8, font, color: DUNKEL }); lx += 82;
   }
   y -= 16;
-  text(`Ausschnitt ${AUSSCHNITT} x ${AUSSCHNITT} m, Norden oben. Roter Kreis: Adresspunkt.`, { size: 8.5, color: GRAU });
+  const meter = szenarien[0].kante;
+  text(`Ausschnitt ${meter} x ${meter} m, Norden oben. ${grundstueck ? 'Rote Linie: Grundstücksgrenze laut Liegenschaftskataster.' : 'Roter Kreis: Adresspunkt.'}`, { size: 8.5, color: GRAU });
+  if (!grundstueck) text('Die Grundstücksgrenze konnte für diese Adresse nicht aus dem Kataster geladen werden. Deshalb fehlen hier auch die Angaben zum Zufluss.', { size: 9 });
+
+  if (grundstueck) {
+    neueSeite();
+    titel('Woher das Wasser kommt');
+    if (!zufluss) text('Das Einzugsgebiet konnte für dieses Grundstück nicht bestimmt werden.');
+    else {
+      const { eigenM2, aussenM2, randBeruehrt, ueber } = zufluss;
+      const mind = randBeruehrt ? 'mindestens ' : '';
+      if (aussenM2 < Math.max(50, eigenM2 * 0.05)) text(`Dem Gelände nach läuft diesem Grundstück fast kein Wasser von anderen Grundstücken zu. Es fällt vor allem der Regen an, der auf die eigene Fläche von rund ${flaeche(eigenM2)} trifft.`);
+      else text(`Ja, dem Gelände nach läuft auch Wasser von anderen Grundstücken zu. Das oberirdische Einzugsgebiet außerhalb der Grundstücksgrenze ist ${mind}rund ${flaeche(aussenM2)} groß, das Grundstück selbst rund ${flaeche(eigenM2)}. Damit liegen ${mind}${Math.round((100 * aussenM2) / (aussenM2 + eigenM2))} % der Fläche, von der Wasser kommen kann, außerhalb.`);
+      if (randBeruehrt) text('Das Gebiet reicht über den untersuchten Ausschnitt hinaus. Die tatsächliche Fläche ist also größer.');
+      const liste = ueber.filter((u) => u.m2 >= 20).slice(0, 6);
+      if (liste.length) {
+        text(zufluss.ueberTeilweise ? 'Wichtigste Zuläufe über die Grenze (Flächen nur aus dem näheren Umfeld von 800 x 800 m):' : 'Wichtigste Zuläufe über die Grenze:', { f: fett, nach: 2 });
+        for (const u of liste) text(`•  über ${u.strasse ? 'die Straßen- oder Wegefläche ' : ''}${u.nummer ? `Flurstück ${u.nummer}` : 'eine angrenzende Fläche'}: Einzugsgebiet rund ${flaeche(u.m2)}`, { nach: 1 });
+        y -= 4;
+        text('Genannt ist das Flurstück direkt an der Grenze. Das Wasser kann von weiter oben kommen und dort nur durchlaufen.', { size: 9, color: GRAU });
+      }
+      const k = 360; const kx = (595 - k) / 2; const ky = y - k;
+      if (zuflussBasis) seite.drawImage(await pdf.embedPng(zuflussBasis), { x: kx, y: ky, width: k, height: k });
+      seite.drawImage(await pdf.embedPng(ausschnitt.png), { x: kx, y: ky, width: k, height: k });
+      grenze(kx, ky, k, ausschnitt.box);
+      seite.drawRectangle({ x: kx, y: ky, width: k, height: k, borderColor: GRAU, borderWidth: 0.7 });
+      y = ky - 14;
+      text(`Orange: Flächen, von denen Wasser zum Grundstück fließen kann. Rot: Grundstücksgrenze. Ausschnitt ${Math.round(ausschnitt.box[2] - ausschnitt.box[0])} m breit, Norden oben.`, { size: 8.5, color: GRAU });
+      text('Das Einzugsgebiet ist eine eigene Auswertung des amtlichen Geländemodells, nicht Teil der Hinweiskarte. Mauern, Gebäude, Bordsteine, Kanäle und Durchlässe sind nicht enthalten, Senken gelten als gefüllt. In flachem Gelände ist das Ergebnis unsicher. Es belegt kein Verschulden von Nachbarn.', { size: 9 });
+    }
+  }
 
   neueSeite();
   titel('So lesen Sie das Ergebnis');
-  const max = Math.max(...szenarien.map((s) => s.umkreise[1].stufe));
+  const max = Math.max(...szenarien.map((s) => s.bereich.stufe));
+  const Wo = grundstueck ? 'Auf dem Grundstück' : 'Im Umkreis von 15 m';
   text(max === 0
-    ? 'Im Umkreis von 15 m zeigt die Karte in beiden Szenarien keine Wassertiefen ab 10 cm. Das ist kein Nachweis, dass kein Schaden entstehen kann: Rückstau aus dem Kanal, Dachentwässerung und kleine Geländekanten sind nicht abgebildet.'
-    : `Im Umkreis von 15 m zeigt die Karte Wassertiefen der Klasse „${KLASSEN[max].text}“. Prüfen Sie vor Ort, ob Wasser von dort Kellerfenster, Lichtschächte, Türen oder Garagenzufahrten erreichen kann.`);
+    ? `${Wo} zeigt die Karte in beiden Szenarien keine Wassertiefen ab 10 cm. Das ist kein Nachweis, dass kein Schaden entstehen kann: Rückstau aus dem Kanal, Dachentwässerung und kleine Geländekanten sind nicht abgebildet.`
+    : `${Wo} zeigt die Karte Wassertiefen der Klasse „${KLASSEN[max].text}“. Prüfen Sie vor Ort, ob Wasser von dort Kellerfenster, Lichtschächte, Türen oder Garagenzufahrten erreichen kann.`);
   const weit = Math.max(...szenarien.map((s) => s.umkreise[2].stufe));
   if (weit > max) text(`Im weiteren Umkreis bis 50 m kommen höhere Werte vor, bis zur Klasse „${KLASSEN[weit].text}“.`);
-  text('Der Adresspunkt liegt meist auf oder nahe am Gebäude, kann aber abweichen. Vergleichen Sie deshalb die Lage des roten Kreises mit Ihrem Grundstück.');
+  if (grundstueck) text(grundstueck.art === 'anschrift'
+    ? 'Das Grundstück wurde über die Anschrift im Liegenschaftskataster gefunden. Gehören weitere Flurstücke dazu, sind sie hier nicht berücksichtigt.'
+    : 'Das Grundstück wurde über die Lage des Adresspunkts zugeordnet, weil die Anschrift im Kataster nicht eindeutig zu finden war. Bitte prüfen Sie, ob die rote Linie Ihr Grundstück zeigt.');
+  else text('Der Adresspunkt liegt meist auf oder nahe am Gebäude, kann aber abweichen. Vergleichen Sie deshalb die Lage des roten Kreises mit Ihrem Grundstück.');
   titel('Was Sie vor Ort prüfen können');
   for (const t of ['Liegen Türschwellen, Kellerfenster und Lichtschächte höher als das umliegende Gelände?',
     'Fällt das Gelände zum Haus hin ab, zum Beispiel an der Garagenzufahrt?',
@@ -97,6 +172,8 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, datum = n
   text('Dieser Bericht gibt die öffentlichen Daten wieder. Er ersetzt weder ein Gutachten noch eine Ortsbegehung und begründet keine Verbindlichkeit. Angaben ohne Gewähr.');
   titel('Quellen');
   text(`Hinweiskarte Starkregengefahren: © BKG (${datum.getFullYear()}) dl-de/by-2-0, Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_hwk_srg.pdf. Lizenztext: https://www.govdata.de/dl-de/by-2-0. Daten bearbeitet: Farben der Karte in Tiefenklassen übersetzt und je Umkreis zusammengefasst.`, { size: 9 });
+  if (grundstueck) text(`Grundstücksgrenzen: ${grundstueck.quelle}. Keine amtliche Auskunft, die Grenzen sind nicht für Vermessungszwecke geeignet.`, { size: 9 });
+  if (zufluss) text('Geländemodell: DGM1 der Landesvermessungen, bereitgestellt über Mapterhorn, Quellen und Lizenzen: https://mapterhorn.com/attribution. Daten bearbeitet.', { size: 9 });
   if (basis) text(`Hintergrundkarte: © basemap.de / BKG (${datum.getFullYear()}), CC BY 4.0.`, { size: 9 });
   text('Adresssuche: © OpenStreetMap-Mitwirkende, ODbL.', { size: 9 });
   return pdf.save();

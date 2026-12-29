@@ -1,9 +1,9 @@
 // Zugriff auf die amtliche Hinweiskarte Starkregengefahren (BKG). Es wird nichts neu berechnet:
 // Der Dienst liefert ein eingefärbtes Bild, dessen Legendenfarben hier in Tiefenklassen übersetzt werden.
 import { decode } from 'fast-png';
-import proj4 from 'proj4';
+import proj4 from './projektion.js';
+import { ausdehnung, drin } from './flurstueck.js';
 
-proj4.defs('EPSG:25832', '+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
 
 export const WMS = 'https://sgx.geodatenzentrum.de/wms_starkregen';
 export const WMS_BASIS = 'https://sgx.geodatenzentrum.de/wms_basemapde';
@@ -34,6 +34,12 @@ export const LAENDER = new Set(['Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'H
 
 export const RADIEN = [5, 15, 50];
 export const AUSSCHNITT = 120; // Kantenlänge in m, 1 Bildpunkt = 1 m
+// Ausschnitt so groß, dass das ganze Grundstück darauf passt (höchstens 400 m)
+export function kanteFuer(lon, lat, eigene) {
+  if (!eigene) return AUSSCHNITT;
+  const [x, y] = proj4('EPSG:4326', 'EPSG:25832', [lon, lat]); const [a, b, c, d] = ausdehnung(eigene);
+  return Math.min(400, Math.max(AUSSCHNITT, 2 * Math.ceil(Math.max(x - a, c - x, y - b, d - y) + 12)));
+}
 
 export function bbox(lon, lat, kante = AUSSCHNITT) {
   const [x, y] = proj4('EPSG:4326', 'EPSG:25832', [lon, lat]);
@@ -100,10 +106,10 @@ export function auswerten({ width, height, stufen }, meterProPixel = 1) {
 }
 
 // Bildpunkte der höchsten Klasse im Umkreis, gleichmäßig ausgedünnt
-export function tiefstePunkte({ width, height, stufen }, radius, hoechstens = 8) {
+export function tiefstePunkte({ width, height, stufen }, innen, hoechstens = 8) {
   let max = 1; let punkte = [];
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    if (Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2) > radius) continue;
+    if (!innen(x, y)) continue;
     const s = stufen[y * width + x];
     if (s > max) { max = s; punkte = []; }
     if (s === max) punkte.push([x, y]);
@@ -113,24 +119,32 @@ export function tiefstePunkte({ width, height, stufen }, radius, hoechstens = 8)
 }
 
 // Tiefe in cm an einem Bildpunkt; null = keine Angabe (der Dienst meldet dann -9999)
-async function tiefeCm(wms, layer, box, [i, j], holen) {
-  const r = await holen(`${kartenUrl(wms, layer, box, AUSSCHNITT).replace('GetMap', 'GetFeatureInfo')}&${new URLSearchParams({
+async function tiefeCm(wms, layer, box, kante, [i, j], holen) {
+  const r = await holen(`${kartenUrl(wms, layer, box, kante).replace('GetMap', 'GetFeatureInfo')}&${new URLSearchParams({
     QUERY_LAYERS: layer, I: i, J: j, INFO_FORMAT: 'application/json', FEATURE_COUNT: 20 })}`);
   // An Landesgrenzen und Randkacheln antworten mehrere Länder, die nicht zuständigen mit 0 oder -9999.
   const werte = r.ok ? (await r.json()).features.map((f) => f.properties?.Tiefe).filter((v) => Number.isFinite(v) && v >= 0) : [];
   return werte.length ? Math.max(...werte) : null;
 }
 
-export async function standortDaten(lon, lat, { holen = fetch, wms = WMS } = {}) {
-  const box = bbox(lon, lat);
-  return Promise.all(SZENARIEN.map(async (s) => {
-    const png = await ladeBild(kartenUrl(wms, LAYER[s.id], box, AUSSCHNITT), holen);
-    const raster = stufenRaster(png);
+export async function standortDaten(lon, lat, { holen = fetch, wms = WMS, eigene = null } = {}) {
+  const kante = kanteFuer(lon, lat, eigene); const box = bbox(lon, lat, kante);
+  // Gewertet wird das Grundstück, wenn seine Grenzen bekannt sind, sonst der Umkreis von 15 m.
+  const maske = eigene && Uint8Array.from({ length: kante * kante }, (_, c) => +drin(eigene, box[0] + (c % kante) + 0.5, box[3] - ((c / kante) | 0) - 0.5));
+  const innen = maske ? (x, y) => maske[y * kante + x] : (x, y) => Math.hypot(x + 0.5 - kante / 2, y + 0.5 - kante / 2) <= 15;
+  const roh = await Promise.all(SZENARIEN.map(async (s) => {
+    const png = await ladeBild(kartenUrl(wms, LAYER[s.id], box, kante), holen);
+    return { s, png, raster: stufenRaster(png) };
+  }));
+  // Beide Szenarien an denselben Punkten abfragen, damit die Werte vergleichbar sind
+  const punkte = [...new Map(roh.flatMap((r) => tiefstePunkte(r.raster, innen)).map((p) => [p.join(), p])).values()];
+  return Promise.all(roh.map(async ({ s, png, raster }) => {
+    let stufe = 0; let nass = 0;
+    raster.stufen.forEach((k, c) => { if (innen(c % kante, (c / kante) | 0)) { if (k) nass++; if (k > stufe) stufe = k; } });
     // Zentimeterwerte sind eine Ergänzung: Fällt die Punktabfrage aus, bleibt der Bericht bei den Klassen.
-    const werte = await Promise.all(tiefstePunkte(raster, 15).map((p) => tiefeCm(wms, LAYER[s.id], box, p, holen).catch(() => null)));
-    const umkreise = auswerten(raster); const { stufe } = umkreise[1];
+    const werte = stufe ? await Promise.all(punkte.map((p) => tiefeCm(wms, LAYER[s.id], box, kante, p, holen).catch(() => null))) : [];
     // Nur Werte übernehmen, die zur Farbe der Karte passen (Bildpunkte liegen teils auf Zellgrenzen)
     const cm = werte.filter((v) => v !== null && v >= KLASSEN[stufe].abCm && v <= (KLASSEN[stufe + 1]?.abCm ?? Infinity));
-    return { ...s, png, umkreise, cm15: cm.length ? Math.max(...cm) : null };
+    return { ...s, png, kante, umkreise: auswerten(raster), bereich: { stufe, text: KLASSEN[stufe].text, nassM2: nass }, cmMax: cm.length ? Math.max(...cm) : null };
   }));
 }

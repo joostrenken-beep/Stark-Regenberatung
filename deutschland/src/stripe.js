@@ -23,7 +23,7 @@ export function checkoutDaten({ ort, preisCent, ursprung }) {
     'line_items[0][price_data][product_data][description]': ort.adresse.slice(0, 300),
     'metadata[produkt]': 'starkregen-bericht',
     'metadata[lon]': String(ort.lon), 'metadata[lat]': String(ort.lat),
-    'metadata[land]': ort.land, 'metadata[adresse]': ort.adresse.slice(0, 480),
+    'metadata[land]': ort.land, 'metadata[strasse]': ort.strasse.slice(0, 200), 'metadata[nr]': ort.nr.slice(0, 40), 'metadata[adresse]': ort.adresse.slice(0, 480),
     'metadata[widerruf_zugestimmt]': new Date().toISOString(),
   };
 }

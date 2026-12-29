@@ -1,8 +1,12 @@
-import { Map as Karte, Marker, NavigationControl } from 'maplibre-gl';
+import { Map as Karte, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { KLASSEN, LAYER, WMS } from '../src/hinweiskarte.js';
 
 const $ = (id) => document.getElementById(id);
 const holen = async (u, o) => { const r = await fetch(u, o); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.fehler || 'Das hat nicht geklappt.'); return j; };
+setWorkerUrl(workerUrl);
+const LEER = { type: 'FeatureCollection', features: [] };
+let bereit = Promise.resolve();
 let info = {}; let ort = null; let karte = null; let marke;
 
 $('legende').innerHTML = KLASSEN.slice(1).map((k) => `<div><i style="background:rgb(${k.rgb})"></i>${k.text}</div>`).join('');
@@ -12,9 +16,12 @@ const raster = (tiles, attribution) => ({ type: 'raster', tiles: [tiles], tileSi
 try {
   karte = new Karte({ container: 'karte', center: [10.3, 51.2], zoom: 5, maxZoom: 19, attributionControl: { compact: true }, style: { version: 8,
     sources: { basis: { ...raster('https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png', '© basemap.de / BKG'), maxzoom: 18 },
-      agw: { ...raster(kachel(LAYER.agw), 'Hinweiskarte Starkregengefahren © BKG dl-de/by-2-0'), minzoom: 13 }, extrem: { ...raster(kachel(LAYER.extrem), 'Hinweiskarte Starkregengefahren © BKG dl-de/by-2-0'), minzoom: 13 } },
+      agw: { ...raster(kachel(LAYER.agw), 'Hinweiskarte Starkregengefahren © BKG dl-de/by-2-0'), minzoom: 13 }, extrem: { ...raster(kachel(LAYER.extrem), 'Hinweiskarte Starkregengefahren © BKG dl-de/by-2-0'), minzoom: 13 },
+      grenze: { type: 'geojson', data: LEER } },
     layers: [{ id: 'basis', type: 'raster', source: 'basis' }, ...['agw', 'extrem'].map((id) => ({ id, type: 'raster', source: id, minzoom: 13,
-      layout: { visibility: id === 'extrem' ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } }))] } });
+      layout: { visibility: id === 'extrem' ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest' } })),
+    { id: 'grenze', type: 'line', source: 'grenze', paint: { 'line-color': '#d81e1e', 'line-width': 3 } }] } });
+  bereit = new Promise((f) => { karte.once('style.load', f); });
   karte.addControl(new NavigationControl(), 'top-right');
 } catch (e) { console.error(e); $('karte').textContent = 'Die Karte lässt sich in diesem Browser nicht anzeigen. Suche und Bericht funktionieren trotzdem.'; }
 
@@ -25,12 +32,25 @@ document.querySelectorAll('.szenario button').forEach((b) => b.addEventListener(
   });
 }));
 
+async function zeigeGrundstueck(o) {
+  const p = $('grundstueck'); p.textContent = 'Grundstück wird gesucht …';
+  const zeichne = (d) => bereit.then(() => { if (ort === o) karte?.getSource('grenze')?.setData(d); });
+  zeichne(LEER);
+  try {
+    const g = await holen(`/api/grundstueck?adresse=${encodeURIComponent(o.adresse)}`); if (ort !== o) return;
+    p.textContent = g.gefunden ? `Flurstück ${g.nummern.join(', ')}, auf der Karte rot umrandet.${g.art === 'punkt' ? ' Bitte prüfen, ob das Ihr Grundstück ist.' : ''} Grenzen: ${g.quelle}`
+      : 'Die Grundstücksgrenze ist hier gerade nicht verfügbar. Der Bericht enthält dann nur die Wassertiefen rund um die Adresse, ohne Grenze und Zufluss.';
+    if (g.gefunden) zeichne(g.grenzen);
+  } catch { p.textContent = ''; }
+}
+
 function waehle(o) {
   ort = o; $('treffer').replaceChildren(); $('meldung').textContent = '';
   $('ort').textContent = o.adresse; $('kauf').hidden = false; $('fertig').hidden = true; $('zustimmung').checked = false; knopf();
   $('angebot').hidden = !o.verfuegbar; $('keinBericht').hidden = o.verfuegbar;
   $('keinBericht').textContent = `Für ${o.land || 'diese Adresse'} enthält die bundesweite Karte noch keine geprüften Wassertiefen. Eine leere Karte bedeutet hier nicht, dass keine Gefahr besteht.`;
-  if (karte) { marke?.remove(); marke = new Marker({ color: '#c62828' }).setLngLat([o.lon, o.lat]).addTo(karte); karte.jumpTo({ center: [o.lon, o.lat], zoom: 17 }); }
+  if (karte) { marke?.remove(); marke = new Marker({ color: '#c62828' }).setLngLat([o.lon, o.lat]).addTo(karte); karte.jumpTo({ center: [o.lon, o.lat], zoom: 17.5 }); }
+  if (o.verfuegbar) zeigeGrundstueck(o); else $('grundstueck').textContent = '';
 }
 const knopf = () => { $('kaufen').disabled = !($('zustimmung').checked && info.kaufMoeglich); };
 $('zustimmung').addEventListener('change', knopf);

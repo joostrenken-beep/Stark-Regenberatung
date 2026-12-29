@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { encode } from 'fast-png';
 import { PDFDocument } from 'pdf-lib';
-import worker from '../src/worker.js';
+import { erstelleWorker } from '../src/app.js';
+import { abfluss, zufluss } from '../src/einzugsgebiet.js';
+import { enthaelt, lagePasst, leseGml, waehle } from '../src/flurstueck.js';
 import { auswerten, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
+const worker = erstelleWorker(async () => { throw new Error('kein Gelände im Test'); });
 const echt = globalThis.fetch;
 afterEach(() => { globalThis.fetch = echt; });
 function png(farbe, n = 120) { // farbiges Quadrat 20 m östlich der Mitte, sonst transparent
@@ -34,10 +37,11 @@ test('Klassen und Umkreise', () => {
   assert.deepEqual(u.map((x) => x.stufe), [0, 0, 3]);
 });
 test('unbekannte Farbe bricht ab', () => assert.throws(() => stufenRaster(png([1, 2, 3])), /Unbekannte Farbe/));
+const um = (m) => (x, y) => Math.hypot(x - 59.5, y - 59.5) <= m;
 test('Punkte der höchsten Klasse', () => {
   const r = stufenRaster(png([110, 153, 255]));
-  assert.equal(tiefstePunkte(r, 15).length, 0);
-  const p = tiefstePunkte(r, 50); assert.equal(p.length, 8);
+  assert.equal(tiefstePunkte(r, um(15)).length, 0);
+  const p = tiefstePunkte(r, um(50)); assert.equal(p.length, 8);
   assert.ok(p.every(([x, y]) => r.stufen[y * 120 + x] === 3));
 });
 test('UTM-Umrechnung', () => { const b = bbox(9, 0); assert.ok(Math.abs((b[0] + b[2]) / 2 - 500000) < 0.01); });
@@ -60,4 +64,31 @@ test('Bericht nur nach Zahlung', async () => {
   mock(); const r = await ruf('/api/bericht?kauf=cs_test_1');
   assert.equal(r.headers.get('content-type'), 'application/pdf');
   assert.equal((await PDFDocument.load(await r.arrayBuffer())).getPageCount(), 2);
+});
+
+const quadrat = (x, y, a, extra = {}) => ({ nummer: '1', lage: '', nutzung: '', ringe: [[[x, y], [x + a, y], [x + a, y + a], [x, y + a], [x, y]]], ...extra });
+test('Hang nach Süden: Wasser kommt nur von Norden', () => {
+  const n = 50; const zelle = 2; const h = new Float64Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = 100 - j * 0.2; // Zeile 0 = Norden = oben
+  const eigene = [quadrat(40, 40, 20)]; const nord = quadrat(40, 60, 20, { nummer: 'Nord' }); const sued = quadrat(40, 20, 20, { nummer: 'Süd' });
+  const e = zufluss({ n, zelle, x0: 0, y1: 100, h }, eigene, [nord, sued]);
+  assert.equal(e.eigenM2, 400); assert.equal(e.aussenM2, 800); // Streifen 20 m breit, 40 m lang
+  assert.deepEqual(e.ueber.map((u) => [u.nummer, u.m2]), [['Nord', 800]]); assert.ok(e.randBeruehrt);
+});
+test('Senke wird gefüllt und jede Zelle hat einen Abfluss zum Rand', () => {
+  const n = 20; const h = new Float64Array(n * n).fill(10); h[10 * n + 10] = 5;
+  const { nach, folge } = abfluss(h, n); assert.equal(folge.length, n * n);
+  for (let c = 0; c < n * n; c++) { let q = c; let k = 0; while (nach[q] >= 0 && k++ < n * n) q = nach[q]; assert.ok(k < n * n); }
+});
+test('Anschrift im Kataster', () => {
+  assert.ok(lagePasst('Sodenstraße 3, 5, 7', 'Sodenstr.', '5')); assert.ok(lagePasst('Am Markt 21; Domshof 1', 'Domshof', '1'));
+  assert.ok(lagePasst('Wismarsche Str. 128', 'Wismarsche Straße', '128')); assert.ok(lagePasst('Gregor-Mendel-Straße 41 A', 'Gregor-Mendel-Straße', '41a'));
+  assert.ok(!lagePasst('Sodenstraße 15', 'Sodenstraße', '5')); assert.ok(!lagePasst('Alaunstraße 24', 'Bautzner Straße', '24'));
+});
+test('GML mit Loch und Auswahl, Straße wird nie als Grundstück genommen', () => {
+  const ring = (k) => `<gml:LinearRing><gml:posList>${k}</gml:posList></gml:LinearRing>`;
+  const [f] = leseGml(`<x><wfs:member><ave:Flurstueck><ave:flstnrzae>12</ave:flstnrzae><ave:flstnrnen>3</ave:flstnrnen><ave:flaeche>96</ave:flaeche><gml:exterior>${ring('0 0 10 0 10 10 0 10 0 0')}</gml:exterior><gml:interior>${ring('4 4 6 4 6 6 4 6 4 4')}</gml:interior></ave:Flurstueck></wfs:member></x>`);
+  assert.equal(f.nummer, '12/3'); assert.equal(f.flaeche, 96); assert.ok(enthaelt(f.ringe, 1, 1)); assert.ok(!enthaelt(f.ringe, 5, 5));
+  assert.equal(waehle([quadrat(0, 0, 10, { nutzung: 'Straßenverkehr;100' })], [5, 5], 'A', '1'), null);
+  assert.equal(waehle([quadrat(0, 0, 10), quadrat(10, 0, 10, { nummer: '2', lage: 'Aweg 1' })], [5, 5], 'Aweg', '1').eigene[0].nummer, '2');
 });
