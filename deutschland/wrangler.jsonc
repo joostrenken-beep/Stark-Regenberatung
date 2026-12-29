@@ -6,5 +6,7 @@
   // DEMO=1: Kauf wird übersprungen, jeder Bericht trägt den Stempel MUSTER.
   // PREIS_CENT ist der Preis je Bericht in Cent, 999 = 9,99 €.
   // Für den Verkauf: DEMO auf "0", und `wrangler secret put STRIPE_SECRET_KEY`.
-  "vars": { "DEMO": "1", "PREIS_CENT": "999" }
+  "vars": { "DEMO": "1", "PREIS_CENT": "999" },
+  // Für Vorschau-Builds von Pull Requests vorgeschrieben, immer im Testbetrieb
+  "previews": { "vars": { "DEMO": "1", "PREIS_CENT": "999" } }
 }

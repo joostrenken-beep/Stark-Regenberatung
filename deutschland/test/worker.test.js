@@ -98,7 +98,7 @@ test('GML mit Loch und Auswahl, Straße wird nie als Grundstück genommen', () =
 test('Beide Cloudflare-Konfigurationen stimmen überein', () => {
   const lese = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   const [a, b] = [lese('../wrangler.jsonc'), lese('../../wrangler.jsonc')];
-  for (const k of ['name', 'compatibility_date', 'vars']) assert.deepEqual(a[k], b[k]);
+  for (const k of ['name', 'compatibility_date', 'vars', 'previews']) assert.deepEqual(a[k], b[k]);
 });
 test('Hängender Kartendienst: der zweite Versuch rettet das Bild, Dauerfehler werden gemeldet', async () => {
   const png = () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }); let n = 0;
