@@ -2,7 +2,8 @@
 import proj4 from './projektion.js';
 
 const AVE = 'ave:Flurstueck';
-// ungetestet: Der Dienst war aus der Entwicklungsumgebung nicht erreichbar, Adresse nach öffentlichen Verzeichnissen.
+// ungetestet: Der Dienst antwortet weder der Entwicklungsumgebung noch Cloudflare, Adresse nach öffentlichen Verzeichnissen.
+// Kurze Zeitgrenze, damit der Bericht nicht unnötig wartet.
 export const KATASTER = {
   Niedersachsen: { url: 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkis_wfs_einfach', typ: AVE, quelle: '© LGLN ({jahr}), CC BY 4.0' },
   Bremen: { url: 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkishb_wfs_sf', typ: 'adv:AX_Flurstueck', quelle: 'GeoBremen ({jahr}), CC BY 4.0' },
@@ -13,7 +14,8 @@ export const KATASTER = {
   'Rheinland-Pfalz': { url: 'https://geo5.service24.rlp.de/wfs/alkis_rp.fcgi', typ: AVE, quelle: '© GeoBasis-DE / LVermGeoRP ({jahr}), dl-de/by-2-0, www.lvermgeo.rlp.de' },
   Sachsen: { url: 'https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs', typ: AVE, quelle: 'Landesamt für Geobasisinformation Sachsen (GeoSN)' },
   'Thüringen': { url: 'https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs', typ: AVE, quelle: '© GDI-Th, CC BY 4.0' },
-  'Nordrhein-Westfalen': { ungetestet: true, url: 'https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht', typ: AVE, quelle: 'Geobasis NRW' },
+  // Der WFS von NRW weist Rechenzentren ab (auch Cloudflare), die neuere OGC-API antwortet.
+  'Nordrhein-Westfalen': { ogc: 'https://ogc-api.nrw.de/lika/v1/collections/flurstueck/items', quelle: 'Geobasis NRW, dl-de/zero-2-0' },
   Hamburg: { ungetestet: true, url: 'https://geodienste.hamburg.de/WFS_HH_ALKIS_vereinfacht', typ: AVE, quelle: 'Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung' },
   'Schleswig-Holstein': { ungetestet: true, url: 'https://service.gdi-sh.de/WFS_SH_ALKIS_vereinf_OpenGBD', typ: AVE, quelle: '© GeoBasis-DE/LVermGeo SH' },
   'Sachsen-Anhalt': { ungetestet: true, url: 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_ALKIS_WFS_OpenData/guest', typ: AVE, quelle: '© GeoBasis-DE / LVermGeo ST' },
@@ -37,6 +39,15 @@ export function leseGml(xml, epsg = 25832) {
     const zaehler = tag(t, ['flstnrzae', 'zae', 'zaehler']); const nenner = tag(t, ['flstnrnen', 'nen', 'nenner']);
     return { nummer: tag(t, ['flurstnr']) || (nenner ? `${zaehler}/${nenner}` : zaehler), gemarkung: tag(t, ['gemarkung', 'namgmk']), lage: tag(t, ['lagebeztxt']),
       nutzung: tag(t, ['tntxt']), flaeche: Number(tag(t, ['flaeche', 'afl', 'amtlicheFlaeche'])) || null, ringe };
+  }).filter((f) => f.ringe.length);
+}
+
+// Gleiche Felder als GeoJSON (OGC API Features), Koordinaten in EPSG:25832
+export function leseGeojson({ features = [] }) {
+  return features.map(({ properties: p, geometry: g }) => {
+    const polygone = g?.type === 'MultiPolygon' ? g.coordinates : g?.type === 'Polygon' ? [g.coordinates] : [];
+    return { nummer: p.flstnrnen ? `${p.flstnrzae}/${p.flstnrnen}` : p.flstnrzae || '', gemarkung: p.gemarkung || '', lage: p.lagebeztxt || '',
+      nutzung: p.tntxt || '', flaeche: Number(p.flaeche) || null, ringe: polygone.flat().map((ring) => ring.map(([x, y]) => [x, y])) };
   }).filter((f) => f.ringe.length);
 }
 
@@ -79,14 +90,23 @@ export async function grundstueck(ort, { holen = fetch } = {}) {
   const epsg = k.epsg || 25832; const crs = `urn:ogc:def:crs:EPSG::${epsg}`;
   const [x, y] = proj4('EPSG:4326', `EPSG:${epsg}`, [ort.lon, ort.lat]);
   const h = 100;
+  const auswahl = (alle) => {
+    const wahl = waehle(alle, punkt, ort.strasse || '', ort.nr || '');
+    return wahl && { ...wahl, nachbarn: alle.filter((f) => !wahl.eigene.includes(f)), quelle: quelle(ort.land) };
+  };
+  if (k.ogc) {
+    const ecken = [[x - h, y - h], [x + h, y - h], [x - h, y + h], [x + h, y + h]].map((p) => proj4('EPSG:25832', 'EPSG:4326', p));
+    const lon = ecken.map((p) => p[0]); const lat = ecken.map((p) => p[1]);
+    const r = await holen(`${k.ogc}?${new URLSearchParams({ f: 'json', limit: '500', crs: 'http://www.opengis.net/def/crs/EPSG/0/25832',
+      bbox: [Math.min(...lon), Math.min(...lat), Math.max(...lon), Math.max(...lat)].map((v) => v.toFixed(6)).join() })}`, { signal: AbortSignal.timeout(12000) });
+    if (!r.ok) throw new Error(`Katasterdienst ${ort.land}: ${r.status}`);
+    return auswahl(leseGeojson(await r.json()));
+  }
   const url = `${k.url}?${new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: k.typ, SRSNAME: crs,
     BBOX: `${[x - h, y - h, x + h, y + h].map((v) => v.toFixed(1)).join()},${crs}`, COUNT: '500' })}`;
-  const r = await holen(url, { signal: AbortSignal.timeout(12000) });
+  const r = await holen(url, { signal: AbortSignal.timeout(k.ungetestet ? 4000 : 12000) });
   if (!r.ok) throw new Error(`Katasterdienst ${ort.land}: ${r.status}`);
-  const alle = leseGml(await r.text(), epsg);
-  const wahl = waehle(alle, punkt, ort.strasse || '', ort.nr || '');
-  if (!wahl) return null;
-  return { ...wahl, nachbarn: alle.filter((f) => !wahl.eigene.includes(f)), quelle: quelle(ort.land) };
+  return auswahl(leseGml(await r.text(), epsg));
 }
 
 export const drin = (flurstuecke, x, y) => flurstuecke.some((f) => enthaelt(f.ringe, x, y));

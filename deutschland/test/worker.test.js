@@ -5,7 +5,7 @@ import { encode } from 'fast-png';
 import { PDFDocument } from 'pdf-lib';
 import { erstelleWorker } from '../src/app.js';
 import { abfluss, zufluss } from '../src/einzugsgebiet.js';
-import { enthaelt, lagePasst, leseGml, waehle } from '../src/flurstueck.js';
+import { enthaelt, lagePasst, leseGeojson, leseGml, waehle } from '../src/flurstueck.js';
 import { ladeBild, auswerten, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
 const worker = erstelleWorker(async () => { throw new Error('kein Gelände im Test'); });
@@ -105,4 +105,9 @@ test('Hängender Kartendienst: der zweite Versuch rettet das Bild, Dauerfehler w
   const haengt = (u, { signal }) => (n++ ? Promise.resolve(png()) : new Promise((_, r) => { signal.addEventListener('abort', () => r(signal.reason)); }));
   assert.deepEqual(await ladeBild('x', haengt, { abstand: 20 }), new Uint8Array([1])); assert.equal(n, 2);
   let m = 0; await assert.rejects(ladeBild('x', async () => { m++; return new Response('', { status: 503 }); }, { abstand: 20 }), /503/); assert.equal(m, 4);
+});
+test('Flurstücke als GeoJSON (NRW)', () => {
+  const ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+  const [f] = leseGeojson({ features: [{ properties: { flstnrzae: '304', flstnrnen: '2', lagebeztxt: 'Domkloster 4', flaeche: 92 }, geometry: { type: 'MultiPolygon', coordinates: [[ring]] } }, { properties: {}, geometry: null }] });
+  assert.equal(f.nummer, '304/2'); assert.ok(enthaelt(f.ringe, 5, 5)); assert.equal(waehle([f], [5, 5], 'Domkloster', '4').art, 'anschrift');
 });

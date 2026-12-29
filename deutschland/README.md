@@ -28,7 +28,7 @@ Danach wird jede Änderung auf `main` automatisch veröffentlicht.
 2. Preis in `wrangler.jsonc` prüfen (`PREIS_CENT`), `DEMO` auf `0`, `wrangler secret put STRIPE_SECRET_KEY`
 3. Impressum, Datenschutz, AGB und Widerrufsbelehrung ergänzen und rechtlich prüfen lassen. In Stripe unter „Customer emails“ den Versand für erfolgreiche Zahlungen einschalten: Damit geht die Rechnung samt Bestätigung zum Widerrufsrecht per E-Mail an den Kunden (nur im Live-Betrieb)
 4. Adresssuche: Nominatim erlaubt höchstens 1 Anfrage pro Sekunde und keine Zusagen. Bei mehr Verkehr `GEOCODER` auf einen bezahlten, Nominatim-kompatiblen Dienst stellen
-5. Katasterdienste von Nordrhein-Westfalen, Hamburg, Schleswig-Holstein und Sachsen-Anhalt prüfen (`ungetestet` in `src/flurstueck.js`), samt Lizenz und Quellenvermerk. Antwortet ein Dienst nicht, entsteht der Bericht ohne Grenze und Zufluss.
+5. Katasterdienste von Hamburg, Schleswig-Holstein und Sachsen-Anhalt ersetzen: Sie weisen Rechenzentren ab, auch Cloudflare (`ungetestet` in `src/flurstueck.js`), samt Lizenz und Quellenvermerk. Antwortet ein Dienst nicht, entsteht der Bericht ohne Grenze und Zufluss.
 6. Cloudflare Workers Paid buchen: Ein Bericht braucht 1 bis 2 Sekunden Rechenzeit, gratis sind 10 Millisekunden
 7. `noindex` in `web/index.html` entfernen
 
