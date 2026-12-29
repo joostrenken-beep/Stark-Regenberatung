@@ -46,11 +46,6 @@
       "sichtbar": true
     },
     {
-      "id": "referenzen",
-      "titel": "Referenzen",
-      "sichtbar": false
-    },
-    {
       "id": "leitfaden",
       "titel": "Leitfaden",
       "sichtbar": false
@@ -259,23 +254,6 @@
     "imageAlt": "Bildschirmfoto des Starkregen-Spiegels auf dem Handy: Karte von Osterholz-Scharmbeck mit blau eingefärbten Fließwegen und Wasseransammlungen, Adresssuche und Regler für die Regenmenge.",
     "imageCredit": "Kartengrundlage: basemap.de, © GeoBasis-DE / BKG (2026), CC BY 4.0 · DGM1/ALKIS © LGLN (2026), dl-de/by-2-0 · Niederschlag: Datenbasis Deutscher Wetterdienst"
   },
-  "references": {
-    "eyebrow": "Referenzen",
-    "title": "Aus der Praxis.",
-    "intro": "Projekte, an denen wir gearbeitet haben.",
-    "items": [
-      {
-        "client": "[INFORMATION ERGÄNZEN: Auftraggeber, z. B. Stadt oder Verband]",
-        "title": "[INFORMATION ERGÄNZEN: Projekt und Jahr]",
-        "text": "[INFORMATION ERGÄNZEN: Aufgabe und Ergebnis in zwei Sätzen]"
-      },
-      {
-        "client": "[INFORMATION ERGÄNZEN: Auftraggeber, z. B. Stadt oder Verband]",
-        "title": "[INFORMATION ERGÄNZEN: Projekt und Jahr]",
-        "text": "[INFORMATION ERGÄNZEN: Aufgabe und Ergebnis in zwei Sätzen]"
-      }
-    ]
-  },
   "guide": {
     "eyebrow": "Bald verfügbar",
     "title": "Der Starkregen-Leitfaden für Privathaushalte.",
@@ -294,9 +272,9 @@
     ],
     "imageAlt": "",
     "person": {
-      "name": "",
-      "role": "",
-      "qualification": ""
+      "name": "Joost Renken",
+      "role": "Ihr Ansprechpartner",
+      "qualification": "Bauingenieur (M. Sc.)"
     }
   },
   "contact": {

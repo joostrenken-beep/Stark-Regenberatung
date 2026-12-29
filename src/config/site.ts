@@ -44,7 +44,6 @@ export const ALL_CHAPTER_IDS = [
   'rolle',
   'arbeitsweise',
   'starkregen-spiegel',
-  'referenzen',
   'leitfaden',
   'ueber-uns',
   'kontakt',

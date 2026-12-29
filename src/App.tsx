@@ -15,7 +15,6 @@ import { Role } from './chapters/Role';
 import { Sponge } from './chapters/Sponge';
 import { Spiegel } from './chapters/Spiegel';
 import { Process } from './chapters/Process';
-import { References } from './chapters/References';
 import { GuideTeaser } from './chapters/GuideTeaser';
 import { About } from './chapters/About';
 import { Contact } from './chapters/Contact';
@@ -30,7 +29,6 @@ const chapterComponents: Record<ChapterId, ComponentType<{ staticMode: boolean }
   rolle: Role,
   arbeitsweise: Process,
   'starkregen-spiegel': Spiegel,
-  referenzen: References,
   leitfaden: GuideTeaser,
   'ueber-uns': About,
   kontakt: Contact,

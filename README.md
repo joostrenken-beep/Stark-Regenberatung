@@ -43,8 +43,6 @@ Gelb markierte Felder enthalten noch `[INFORMATION ERGÄNZEN]`. „Sicherung her
 **Ansprechpartner:** Name, Funktion und Qualifikation unter „Über uns“ eintragen, dann erscheint die Person. Für ein Foto
 die Datei in `public/assets/` ablegen und in `src/config/site.ts` bei `aboutImage` eintragen.
 
-**Referenzen:** Texte unter „Referenzen“ eintragen und das Kapitel unter „Kapitel & Reihenfolge“ einblenden.
-
 **Vorschaubild beim Teilen:** `public/assets/vorschau.jpg` (1200 × 630), Texte in `index.html` (`og:`-Angaben).
 
 Offene Inhalte sind mit `[INFORMATION ERGÄNZEN]` markiert und auf der Seite gelb hervorgehoben.

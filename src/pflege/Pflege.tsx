@@ -38,7 +38,6 @@ const sectionLabels: Record<string, string> = {
   role: 'Die Rolle',
   process: 'Arbeitsweise',
   spiegel: 'Starkregen-Spiegel',
-  references: 'Referenzen',
   guide: 'Leitfaden',
   about: 'Über uns',
   contact: 'Kontakt & Formular',
@@ -67,7 +66,6 @@ const fieldLabels: Record<string, string> = {
   person: 'Ansprechpartner (erscheint, sobald ein Name eingetragen ist)',
   role: 'Funktion',
   qualification: 'Qualifikation / Erfahrung',
-  client: 'Auftraggeber',
   ctaHint: 'Zusatz für Screenreader',
   claim: 'Claim',
   closingClaim: 'Abschluss-Claim (Kontakt)',
@@ -585,9 +583,6 @@ export function Pflege() {
                 <p className="help">
                   Formspree: Formular auf formspree.io anlegen und die Adresse (z. B. https://formspree.io/f/abcdwxyz) hier eintragen.
                 </p>
-              )}
-              {section === 'references' && (
-                <p className="help">Erscheint erst, wenn unter „Kapitel & Reihenfolge“ das Häkchen bei „Referenzen“ gesetzt ist.</p>
               )}
               {section === 'services' && (
                 <p className="help">Jede Leistung erscheint als Station am Fließweg in der 3D-Szene. Bekannte Kennungen mit eigenem Symbol: regenwasser, starkregen, gep, sanierung, arbeitsgruppen, koordination.</p>

@@ -473,8 +473,7 @@ main {
 }
 
 /* Leistungen */
-.service-list,
-.reference-list {
+.service-list {
   list-style: none;
   margin: var(--space-lg) 0 0;
   padding: 0;

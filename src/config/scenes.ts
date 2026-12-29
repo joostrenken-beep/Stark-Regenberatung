@@ -70,9 +70,6 @@ export const chapterScenes: Record<ChapterId, SceneKeyframe[]> = {
   'starkregen-spiegel': [
     { at: 0, cam: [6, 70, -64], look: [0, 0, -70], rain: 0.25, water: 0.08, storm: 0.3, fog: 0.005, flow: 1, stations: 0, green: 1, logo: noLogo },
   ],
-  'referenzen': [
-    { at: 0, cam: [30, 30, -44], look: [0, 1, -72], rain: 0.22, water: 0.1, storm: 0.25, fog: 0.006, flow: 0.4, stations: 0, green: 1, logo: noLogo },
-  ],
   'leitfaden': [
     { at: 0, cam: [-22, 24, -26], look: [0, 2, -56], rain: 0.2, water: 0.1, storm: 0.2, fog: 0.006, flow: 0.2, stations: 0, green: 1, logo: noLogo },
   ],
