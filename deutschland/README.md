@@ -16,13 +16,20 @@ Die Wassertiefen werden nicht neu berechnet. Quelle ist die Hinweiskarte Starkre
 - `src/worker.js` ist nur der Einstieg für Cloudflare, die Logik steht in `src/app.js`
 - `src/bericht.js` PDF, `src/stripe.js` Stripe Checkout. Der Kauf steht in der Stripe-Session, es gibt keine eigene Datenbank.
 
+## Bei Cloudflare einrichten (ohne geheime Schlüssel)
+Workers & Pages → Create application → GitHub → dieses Repository, dann:
+- Name `starkregen-deutschland`, Root directory `deutschland`
+- Build command `npm run build`, Deploy command `npx wrangler deploy`
+
+Danach wird jede Änderung auf `main` automatisch veröffentlicht.
+
 ## Vor dem Verkauf
 1. Bericht mit echten Adressen gegen die Karte prüfen
-2. `PREIS_CENT` setzen, `DEMO` auf `0`, `wrangler secret put STRIPE_SECRET_KEY`
-3. Impressum, Datenschutz, AGB und Widerrufsbelehrung ergänzen, Bestätigung per E-Mail (Erlöschen des Widerrufsrechts) einrichten, rechtlich prüfen lassen
+2. Preis in `wrangler.jsonc` prüfen (`PREIS_CENT`), `DEMO` auf `0`, `wrangler secret put STRIPE_SECRET_KEY`
+3. Impressum, Datenschutz, AGB und Widerrufsbelehrung ergänzen und rechtlich prüfen lassen. In Stripe unter „Customer emails“ den Versand für erfolgreiche Zahlungen einschalten: Damit geht die Rechnung samt Bestätigung zum Widerrufsrecht per E-Mail an den Kunden (nur im Live-Betrieb)
 4. Adresssuche: Nominatim erlaubt höchstens 1 Anfrage pro Sekunde und keine Zusagen. Bei mehr Verkehr `GEOCODER` auf einen bezahlten, Nominatim-kompatiblen Dienst stellen
 5. Katasterdienste von Nordrhein-Westfalen, Hamburg, Schleswig-Holstein und Sachsen-Anhalt prüfen (`ungetestet` in `src/flurstueck.js`), samt Lizenz und Quellenvermerk. Antwortet ein Dienst nicht, entsteht der Bericht ohne Grenze und Zufluss.
-6. Cloudflare Workers Paid einplanen: Rechenzeit und Zahl der Abrufe je Bericht liegen über dem Gratis-Kontingent
+6. Cloudflare Workers Paid buchen: Ein Bericht braucht 1 bis 2 Sekunden Rechenzeit, gratis sind 10 Millisekunden
 7. `noindex` in `web/index.html` entfernen
 
 Bayern, Baden-Württemberg und das Saarland sind gesperrt (`LAENDER` in `src/hinweiskarte.js`), weil dort Daten fehlen (im Saarland das extreme Szenario). Der Kartendienst liefert dort leere Bilder, die sonst wie „trocken“ aussähen.

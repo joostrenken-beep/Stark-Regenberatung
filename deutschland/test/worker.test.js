@@ -49,6 +49,8 @@ test('Kauf legt Stripe-Session mit serverseitigem Preis an', async () => {
   const rufe = mock(); const r = await ruf('/api/kauf', { ...kauf, preisCent: 1 });
   assert.equal((await r.json()).url, 'https://checkout.stripe.com/x');
   assert.equal(rufe.at(-1).o.body.get('line_items[0][price_data][unit_amount]'), '2900');
+  assert.equal(rufe.at(-1).o.body.get('invoice_creation[enabled]'), 'true');
+  assert.match(rufe.at(-1).o.body.get('invoice_creation[invoice_data][footer]'), /Widerrufsrecht damit erlischt/);
 });
 test('kein Kauf ohne Zustimmung, in Bayern, bei Kartenfehler oder ohne Preis', async () => {
   mock(); assert.equal((await ruf('/api/kauf', { ...kauf, zustimmung: false })).status, 400);

@@ -57,7 +57,8 @@ export function kartenUrl(basis, layer, box, px, transparent = true) {
 
 export async function ladeBild(url, holen = fetch) {
   for (let versuch = 0; ; versuch++) {
-    const r = await holen(url);
+    // Zeitgrenze, damit ein hängender Dienst den Bericht nicht blockiert
+    const r = await holen(url, { signal: AbortSignal.timeout(15000) }).catch((e) => ({ ok: false, status: e.name }));
     // WMS-Fehler kommen teils mit Status 200 als XML
     if (r.ok && (r.headers.get('content-type') || '').startsWith('image/png')) return new Uint8Array(await r.arrayBuffer());
     if (versuch === 2) throw new Error(`Kartendienst antwortet nicht (${r.status})`);
@@ -121,7 +122,7 @@ export function tiefstePunkte({ width, height, stufen }, innen, hoechstens = 8) 
 // Tiefe in cm an einem Bildpunkt; null = keine Angabe (der Dienst meldet dann -9999)
 async function tiefeCm(wms, layer, box, kante, [i, j], holen) {
   const r = await holen(`${kartenUrl(wms, layer, box, kante).replace('GetMap', 'GetFeatureInfo')}&${new URLSearchParams({
-    QUERY_LAYERS: layer, I: i, J: j, INFO_FORMAT: 'application/json', FEATURE_COUNT: 20 })}`);
+    QUERY_LAYERS: layer, I: i, J: j, INFO_FORMAT: 'application/json', FEATURE_COUNT: 20 })}`, { signal: AbortSignal.timeout(8000) });
   // An Landesgrenzen und Randkacheln antworten mehrere Länder, die nicht zuständigen mit 0 oder -9999.
   const werte = r.ok ? (await r.json()).features.map((f) => f.properties?.Tiefe).filter((v) => Number.isFinite(v) && v >= 0) : [];
   return werte.length ? Math.max(...werte) : null;
