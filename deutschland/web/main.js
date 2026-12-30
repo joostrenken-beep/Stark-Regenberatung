@@ -22,7 +22,13 @@ const melde = (e) => { console.error(e); if (!$('meldung').textContent || /läuf
 addEventListener('error', (e) => { if (e.error) melde(e.error); }); addEventListener('unhandledrejection', (e) => melde(e.reason));
 
 let aktiv = 'extrem';
-const karte = import('./karte.js').then((m) => m.starteKarte(() => aktiv, tippen, () => { $('luecke').hidden = false; })).catch((e) => {
+// Bereiche ohne Farbe sehen aus wie „trocken“. Deshalb sagen, wenn noch etwas lädt oder fehlt.
+function kartenZustand(offen, fehlt) {
+  $('luecke').hidden = !offen && !fehlt;
+  $('luecke').textContent = offen ? 'Die Wassertiefen werden noch geladen. Die Karte ist noch nicht vollständig.'
+    : 'Der Kartendienst hat einzelne Teile der Karte nicht geliefert. Bereiche ohne Farbe können deshalb unvollständig sein. Bitte die Seite später neu laden.';
+}
+const karte = import('./karte.js').then((m) => m.starteKarte(() => aktiv, tippen, kartenZustand)).catch((e) => {
   console.error(e); $('karte').textContent = 'Die Karte lässt sich in diesem Browser nicht anzeigen. Suche und Bericht funktionieren trotzdem.'; return null;
 });
 
