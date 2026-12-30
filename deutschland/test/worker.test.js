@@ -106,7 +106,7 @@ test('Hängender Kartendienst: der zweite Versuch rettet das Bild, Dauerfehler w
   const png = () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }); let n = 0;
   const haengt = (u, { signal }) => (n++ ? Promise.resolve(png()) : new Promise((_, r) => { signal.addEventListener('abort', () => r(signal.reason)); }));
   assert.deepEqual(await ladeBild('x', haengt, { abstand: 20 }), new Uint8Array([1])); assert.equal(n, 2);
-  let m = 0; await assert.rejects(ladeBild('x', async () => { m++; return new Response('', { status: 503 }); }, { abstand: 20 }), /503/); assert.equal(m, 4);
+  let m = 0; await assert.rejects(ladeBild('x', async () => { m++; return new Response('', { status: 503 }); }, { abstand: 20 }), /503/); assert.equal(m, 7);
 });
 test('Flurstücke als GeoJSON (NRW)', () => {
   const ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];

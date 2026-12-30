@@ -5,6 +5,22 @@
 <title>Starkregen-Bericht für Ihre Adresse | stark! Regenberatung</title>
 <meta name="description" content="Wie hoch kann das Wasser bei Starkregen stehen? Amtliche Kartendaten für Ihre Adresse, als PDF-Bericht.">
 <meta name="robots" content="noindex">
+<script>
+// Kurz nach einer Veröffentlichung fehlen für etwa eine Minute einzelne Dateien. Dann automatisch neu laden, höchstens 12-mal.
+(function () {
+  var warten = false;
+  function neu() {
+    var n = 0; try { n = Number(sessionStorage.getItem('neu') || 0); } catch (e) { return; }
+    if (warten || n >= 12) return;
+    warten = true; sessionStorage.setItem('neu', n + 1);
+    var m = document.getElementById('meldung'); if (m) m.textContent = 'Die Seite wird gerade aktualisiert, einen Moment bitte …';
+    setTimeout(function () { location.reload(); }, 5000);
+  }
+  addEventListener('error', function (e) { if (e.target && /^(SCRIPT|LINK)$/.test(e.target.tagName)) neu(); }, true);
+  addEventListener('vite:preloadError', neu);
+  addEventListener('load', function () { setTimeout(function () { if (!warten) try { sessionStorage.removeItem('neu'); } catch (e) {} }, 8000); });
+})();
+</script>
 <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./style.css">
 </head>
 <body>

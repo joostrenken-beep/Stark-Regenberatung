@@ -57,11 +57,12 @@ export function kartenUrl(basis, layer, box, px, transparent = true) {
 
 // Der Dienst lässt einzelne Anfragen gelegentlich hängen, eine zweite Anfrage kommt dann meist sofort durch.
 // Deshalb startet nach kurzer Zeit ein weiterer Versuch, ohne den ersten aufzugeben. Die erste gute Antwort zählt.
-export async function ladeBild(url, holen = fetch, { abstand = 3000, versuche = 4, grenze = 15000 } = {}) {
+export async function ladeBild(url, holen = fetch, { abstand = 2500, versuche = 7, grenze = 6000 } = {}) {
   const abbrueche = []; let grund = '';
   const versuch = async () => {
     const ab = new AbortController(); const uhr = setTimeout(() => ab.abort(), grenze); abbrueche.push(() => { clearTimeout(uhr); ab.abort(); });
     const r = await holen(url, { signal: ab.signal });
+    clearTimeout(uhr); // Die Grenze gilt bis zur Antwort, der Download darf auf langsamen Leitungen länger dauern
     // WMS-Fehler kommen teils mit Status 200 als XML
     if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/png')) throw new Error(r.status);
     return new Uint8Array(await r.arrayBuffer());
