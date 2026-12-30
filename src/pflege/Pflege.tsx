@@ -62,6 +62,10 @@ const fieldLabels: Record<string, string> = {
   topicsLabel: 'Bezeichnung der Themenliste (für Screenreader)',
   titleLines: 'Hauptüberschrift (Zeilen)',
   cta: 'Text der Schaltfläche',
+  ctaServices: 'Text der zweiten Schaltfläche (Leistungen)',
+  person: 'Ansprechpartner (erscheint, sobald ein Name eingetragen ist)',
+  role: 'Funktion',
+  qualification: 'Qualifikation / Erfahrung',
   ctaHint: 'Zusatz für Screenreader',
   claim: 'Claim',
   closingClaim: 'Abschluss-Claim (Kontakt)',
@@ -131,6 +135,17 @@ function fillMissing(draft: Json, server: Json): Json {
   const out: Obj = { ...(draft as Obj) };
   for (const [k, v] of Object.entries(server as Obj)) out[k] = k in out ? fillMissing(out[k], v) : v;
   return out;
+}
+
+/** Entwurf auf den Server-Stand bringen: neue Felder und neue Kapitel ergänzen */
+function updateDraft(draft: Obj, server: Obj): Obj {
+  const out = fillMissing(draft, server) as Obj;
+  const own = out.kapitel as unknown as Kapitel[];
+  const added = (server.kapitel as unknown as Kapitel[]).filter((k) => !own.some((o) => o.id === k.id));
+  if (!added.length) return out;
+  const end = own.findIndex((k) => k.id === 'kontakt');
+  const at = end < 0 ? own.length : end;
+  return { ...out, kapitel: [...own.slice(0, at), ...added, ...own.slice(at)] as unknown as Json };
 }
 
 function setAt(root: Json, path: (string | number)[], value: Json): Json {
@@ -397,7 +412,7 @@ export function Pflege() {
         setBase(b);
         localStorage.setItem(BASE_KEY, JSON.stringify(b));
         // Neue Felder (z. B. nach einem Website-Update) in einen älteren Entwurf übernehmen
-        setDraft((d) => (keepDraft ? (fillMissing(d, data) as Obj) : data));
+        setDraft((d) => (keepDraft ? updateDraft(d, data) : data));
         setStatus({ kind: 'info', text: 'Aktueller Stand von GitHub geladen.' });
       } catch (e) {
         setStatus({ kind: 'error', text: `Laden von GitHub nicht möglich: ${(e as Error).message}` });
@@ -408,9 +423,10 @@ export function Pflege() {
     [],
   );
 
-  // Beim ersten Öffnen: aktuellen Stand holen (ein vorhandener Entwurf bleibt erhalten)
+  // Beim ersten Öffnen: aktuellen Stand holen (eigene, noch nicht veröffentlichte Änderungen bleiben erhalten)
   useEffect(() => {
-    reload(conn, !!localStorage.getItem(DRAFT_KEY));
+    // Nur ein wirklich geänderter Entwurf bleibt erhalten. Sonst würde ein alter, unveränderter Stand Website-Updates zurückdrehen.
+    reload(conn, dirty);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

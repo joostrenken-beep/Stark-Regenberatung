@@ -1,6 +1,6 @@
-import { ui } from '../content';
+import { services, ui } from '../content';
 import { setMotionEnabled, useQualityTier } from '../lib/quality';
-import { goToChapter } from '../lib/navigation';
+import { goToChapter, goToChapterId, hasChapter } from '../lib/navigation';
 import { chapters } from '../config/site';
 import { Logo } from './Logo';
 import { usePresentation } from './Presentation';
@@ -15,6 +15,11 @@ export function Header() {
         <Logo size={36} withName />
       </a>
       <nav aria-label="Hauptnavigation">
+        {hasChapter('leistungen') && (
+          <a className="btn btn-ghost hide-mobile" href="#leistungen" onClick={(e) => (e.preventDefault(), goToChapterId('leistungen'))}>
+            {services.eyebrow}
+          </a>
+        )}
         <button className="btn btn-ghost" onClick={openMenu} aria-haspopup="dialog">
           {ui.chapterMenu}
         </button>

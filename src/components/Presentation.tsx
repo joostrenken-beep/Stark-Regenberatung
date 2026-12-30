@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { chapters } from '../config/site';
 import { ui } from '../content';
 import { getChapter, subscribeChapter } from '../lib/store';
+import { setMotionEnabled, useQualityTier } from '../lib/quality';
 import { goToChapter, nextChapter, prevChapter } from '../lib/navigation';
 
 /**
@@ -33,6 +34,7 @@ export function PresentationProvider({ children }: { children: ReactNode }) {
   const [presenting, setPresenting] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const chapter = useChapter();
+  const animated = useQualityTier() !== 'static';
 
   const start = useCallback(() => setPresenting(true), []);
   const stop = useCallback(() => {
@@ -107,6 +109,10 @@ export function PresentationProvider({ children }: { children: ReactNode }) {
             {ui.close}
           </button>
         </div>
+        {/* In der Kopfzeile ist auf dem Handy kein Platz dafür, deshalb hier */}
+        <button className="btn show-mobile motion-toggle" onClick={() => setMotionEnabled(!animated)}>
+          {animated ? ui.motionOff : ui.motionOn}
+        </button>
         <ol>
           {chapters.map((c, i) => (
             <li key={c.id}>
@@ -123,7 +129,7 @@ export function PresentationProvider({ children }: { children: ReactNode }) {
             </li>
           ))}
         </ol>
-        <p className="hint">
+        <p className="hint hide-mobile">
           <kbd>P</kbd> {ui.presentationStart} · <kbd>←</kbd> <kbd>→</kbd> {ui.chapterLabel} · <kbd>F</kbd> Vollbild · <kbd>M</kbd> Menü · <kbd>Esc</kbd> Beenden
         </p>
       </dialog>

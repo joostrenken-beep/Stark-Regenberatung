@@ -67,8 +67,7 @@ export function useScrollDirector(tier: QualityTier) {
         });
         gsap.from(el.querySelector('.panel'), {
           autoAlpha: 0,
-          x: idx % 2 ? 60 : -60,
-          scale: 0.96,
+          y: 40,
           duration: 1,
           ease: 'power3.out',
           scrollTrigger: { trigger: el, start: 'top 75%', toggleActions: 'play none none reverse' },

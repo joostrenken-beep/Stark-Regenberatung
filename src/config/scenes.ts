@@ -77,8 +77,9 @@ export const chapterScenes: Record<ChapterId, SceneKeyframe[]> = {
     { at: 0, cam: [-20, 13, -150], look: [0, 2, -96], rain: 0.08, water: 0.2, storm: 0, fog: 0.005, flow: 0.1, stations: 0, green: 1, logo: noLogo },
   ],
   'kontakt': [
-    { at: 0, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0.34, x: 0, y: 0.31, mx: 0, my: 0.36 } },
-    { at: 0.45, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0, x: 0, y: 0.31, mx: 0, my: 0.36 } },
+    { at: 0, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0.3, x: 0, y: 0.32, mx: 0, my: 0.36 } },
+    // Logo ist weg, bevor der Claim beim Weiterscrollen dahinter gerät
+    { at: 0.04, cam: [0, 3.4, -182], look: [0, 4.2, -100], rain: 0, water: 0.3, storm: -1, fog: 0.004, flow: 0, stations: 0, green: 1, logo: { scale: 0, x: 0, y: 0.31, mx: 0, my: 0.36 } },
   ],
 };
 

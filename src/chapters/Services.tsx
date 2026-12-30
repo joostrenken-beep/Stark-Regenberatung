@@ -2,7 +2,7 @@ import { services } from '../content';
 import { Chapter, Eyebrow } from '../components/Chapter';
 import { serviceIcons } from '../components/Icons';
 
-/** Kapitel 4 – fünf Leistungen als Stationen auf dem Fließweg. */
+/** Kapitel 4 – Leistungen als kompaktes Raster, jede mit einer Station in der 3D-Szene. */
 export function Services() {
   return (
     <Chapter id="leistungen" className="services">
@@ -19,7 +19,6 @@ export function Services() {
             <li className="service" key={s.id} data-station={i}>
               <article className="panel">
                 {serviceIcons[s.id] ?? serviceIcons.regenwasser}
-                <span className="service-num">Station {String(i + 1).padStart(2, '0')}</span>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
               </article>
