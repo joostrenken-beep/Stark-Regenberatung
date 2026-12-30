@@ -74,6 +74,18 @@ export function lagePasst(lage, strasse, nr) {
 }
 export const istStrasse = (f) => /^(stra(ß|ss)enverkehr|weg|platz)\b/i.test(f.nutzung);
 
+// Bezeichnung einer Nachbarfläche für Leser ohne Katasterkenntnis: Adresse statt Flurstücksnummer
+export function nachbarName({ lage = '', strasse = false, ringe = [] }) {
+  const teile = lage.split(/\s*[;,]\s*/).filter((t) => t && !/^ohne lage/i.test(t));
+  const kurz = teile.slice(0, 3).join(', ') + (teile.length > 3 ? ' und weitere' : '');
+  if (strasse) return kurz ? `Straße oder Weg: ${kurz}` : 'Straße oder Weg';
+  if (/\d/.test(kurz)) return `Nachbargrundstück ${kurz}`;
+  if (kurz) return `Fläche ohne Hausnummer (${kurz})`;
+  return ringe.length ? 'Nachbargrundstück' : 'Angrenzende Fläche';
+}
+const RICHTUNG = ['Osten', 'Nordosten', 'Norden', 'Nordwesten', 'Westen', 'Südwesten', 'Süden', 'Südosten'];
+export const himmelsrichtung = ([x, y], [mx, my]) => RICHTUNG[(Math.round(Math.atan2(y - my, x - mx) / (Math.PI / 4)) + 8) % 8];
+
 // Sucht das Grundstück: zuerst über die Anschrift im Kataster, sonst über den Adresspunkt.
 export function waehle(alle, [x, y], strasse, nr) {
   const nah = (f) => f.ringe.some((r) => r.some((p) => Math.hypot(p[0] - x, p[1] - y) < 80)) || enthaelt(f.ringe, x, y);

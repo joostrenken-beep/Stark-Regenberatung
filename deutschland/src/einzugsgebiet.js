@@ -72,11 +72,14 @@ export function zufluss(raster, eigene, nachbarn = []) {
     const z = nach[c];
     if (eigen[z]) {
       const [mx, my] = mitte(c); const f = nachbarn.find((q) => drin([q], mx, my));
-      eintritte.set(f || null, (eintritte.get(f || null) || 0) + summe[c]);
+      const e = eintritte.get(f || null) || { m2: 0, groesste: 0 }; eintritte.set(f || null, e);
+      e.m2 += summe[c];
+      // Stelle mit dem größten Zulauf merken: dort sitzt im Bericht der Pfeil
+      if (summe[c] > e.groesste) { e.groesste = summe[c]; e.von = [mx, my]; e.nach = mitte(z); }
     } else summe[z] += summe[c];
   }
   let zellenEigen = 0; for (const e of eigen) zellenEigen += e;
-  const ueber = [...eintritte].map(([f, m2]) => ({ nummer: f?.nummer || '', lage: f?.lage || '', strasse: !!f && istStrasse(f), m2 })).sort((p, q) => q.m2 - p.m2);
+  const ueber = [...eintritte].map(([f, { m2, von, nach: ziel }]) => ({ nummer: f?.nummer || '', lage: f?.lage || '', strasse: !!f && istStrasse(f), ringe: f?.ringe || [], m2, von, nach: ziel })).sort((p, q) => q.m2 - p.m2);
   return { ...raster, gebiet, eigen, eigenM2: zellenEigen * zelle * zelle, aussenM2: aussen, randBeruehrt, ueber };
 }
 
@@ -89,5 +92,5 @@ export async function einzugsgebiet(g, { holen = fetch, decodeWebp, basis }) {
   if (!fein.randBeruehrt) return fein;
   const grob = await rechne(STUFEN[1]).catch(() => null);
   // Das grobe Ergebnis nur nehmen, wenn das Grundstück darin noch aus mehreren Zellen besteht
-  return grob && grob.eigenM2 >= 4 * 64 ? { ...grob, ueber: fein.ueber, ueberTeilweise: true } : fein;
+  return grob && grob.eigenM2 >= 4 * 64 ? { ...grob, ueber: fein.ueber, ueberTeilweise: true, nah: fein } : fein;
 }
