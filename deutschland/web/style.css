@@ -18,4 +18,6 @@ button:disabled{background:#6b7a86;cursor:not-allowed}:focus-visible{outline:3px
 aside{flex:1 1 280px;background:var(--hell);border-radius:10px;padding:20px;align-self:flex-start}aside ul{padding-left:20px}.klein{font-size:14px}.preis{font-size:28px;font-weight:700;margin:.3em 0}
 .haken{display:flex;gap:10px;align-items:flex-start;margin:14px 0}.haken input{width:20px;height:20px;flex:none;margin-top:3px}
 .hinweis{max-width:44em;margin:36px 0}footer{display:flex;gap:10px 28px;flex-wrap:wrap;font-size:14px;border-top:1px solid var(--rand)}a{color:var(--blau)}
+@media(max-width:800px){.flaeche aside{order:-1;flex-basis:100%}}
 @media(max-width:600px){.karte{height:420px;flex-basis:100%}.legende{font-size:12px;bottom:56px}}
+#seiten canvas{display:block;width:100%;max-width:900px;margin:0 auto 16px;border:1px solid var(--rand)}.zweit{background:#fff;color:var(--blau);border:1px solid var(--blau)}
