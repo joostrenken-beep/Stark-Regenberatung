@@ -74,10 +74,20 @@ export function lagePasst(lage, strasse, nr) {
 }
 export const istStrasse = (f) => /^(stra(ß|ss)enverkehr|weg|platz)\b/i.test(f.nutzung);
 
+function kurzeLage(lage) {
+  const teile = lage.split(/\s*[;,]\s*/).filter((t) => t && !/^ohne lage/i.test(t));
+  return teile.slice(0, 3).join(', ') + (teile.length > 3 ? ' und weitere' : '');
+}
+// Auf der Karte gewähltes Grundstück: Adresse aus dem Kataster, wenn es eine Hausnummer nennt, sonst die nächste Adresse
+export function ortName(ort, g) {
+  const lage = ort.punkt && g ? kurzeLage(g.eigene[0].lage) : '';
+  return /\d/.test(lage) ? `${lage}, ${ort.plzOrt}` : ort.adresse;
+}
+// Größere Flächen passen nicht in den ausgewerteten Kartenausschnitt
+export const zuGross = (g) => { const [a, b, c, d] = ausdehnung(g.eigene); return Math.max(c - a, d - b) > 370; };
 // Bezeichnung einer Nachbarfläche für Leser ohne Katasterkenntnis: Adresse statt Flurstücksnummer
 export function nachbarName({ lage = '', strasse = false, ringe = [] }) {
-  const teile = lage.split(/\s*[;,]\s*/).filter((t) => t && !/^ohne lage/i.test(t));
-  const kurz = teile.slice(0, 3).join(', ') + (teile.length > 3 ? ' und weitere' : '');
+  const kurz = kurzeLage(lage);
   if (strasse) return kurz ? `Straße oder Weg: ${kurz}` : 'Straße oder Weg';
   if (/\d/.test(kurz)) return `Nachbargrundstück ${kurz}`;
   if (kurz) return `Fläche ohne Hausnummer (${kurz})`;
@@ -104,7 +114,7 @@ export async function grundstueck(ort, { holen = fetch } = {}) {
   const h = 100;
   const auswahl = (alle) => {
     const wahl = waehle(alle, punkt, ort.strasse || '', ort.nr || '');
-    return wahl && { ...wahl, nachbarn: alle.filter((f) => !wahl.eigene.includes(f)), quelle: quelle(ort.land) };
+    return wahl && { ...wahl, ...(ort.punkt && { art: 'karte' }), nachbarn: alle.filter((f) => !wahl.eigene.includes(f)), quelle: quelle(ort.land) };
   };
   if (k.ogc) {
     const ecken = [[x - h, y - h], [x + h, y - h], [x - h, y + h], [x + h, y + h]].map((p) => proj4('EPSG:25832', 'EPSG:4326', p));
@@ -126,5 +136,5 @@ export function ausdehnung(flurstuecke) {
   const p = flurstuecke.flatMap((f) => f.ringe.flat());
   return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
 }
-export const geojson = (g) => ({ type: 'FeatureCollection', features: g.eigene.map((f) => ({ type: 'Feature', properties: { nummer: f.nummer },
+export const geojson = (flurstuecke) => ({ type: 'FeatureCollection', features: flurstuecke.map((f) => ({ type: 'Feature', properties: { nummer: f.nummer },
   geometry: { type: 'MultiLineString', coordinates: f.ringe.map((r) => r.map((p) => proj4('EPSG:25832', 'EPSG:4326', p))) } })) });

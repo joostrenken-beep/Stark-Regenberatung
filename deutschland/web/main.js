@@ -1,4 +1,4 @@
-import { geojson, grundstueck } from '../src/flurstueck.js';
+import { geojson, grundstueck, ortName, zuGross } from '../src/flurstueck.js';
 import { KLASSEN } from '../src/hinweiskarte.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +22,13 @@ const melde = (e) => { console.error(e); if (!$('meldung').textContent || /läuf
 addEventListener('error', (e) => { if (e.error) melde(e.error); }); addEventListener('unhandledrejection', (e) => melde(e.reason));
 
 let aktiv = 'extrem';
-const karte = import('./karte.js').then((m) => m.starteKarte(() => aktiv)).catch((e) => {
+// Bereiche ohne Farbe sehen aus wie „trocken“. Deshalb sagen, wenn noch etwas lädt oder fehlt.
+function kartenZustand(offen, fehlt) {
+  $('luecke').hidden = !offen && !fehlt;
+  $('luecke').textContent = offen ? 'Die Wassertiefen werden noch geladen. Die Karte ist noch nicht vollständig.'
+    : 'Der Kartendienst hat einzelne Teile der Karte nicht geliefert. Bereiche ohne Farbe können deshalb unvollständig sein. Bitte die Seite später neu laden.';
+}
+const karte = import('./karte.js').then((m) => m.starteKarte(() => aktiv, tippen, kartenZustand)).catch((e) => {
   console.error(e); $('karte').textContent = 'Die Karte lässt sich in diesem Browser nicht anzeigen. Suche und Bericht funktionieren trotzdem.'; return null;
 });
 
@@ -31,26 +37,44 @@ document.querySelectorAll('.szenario button').forEach((b) => b.addEventListener(
   document.querySelectorAll('.szenario button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
 }));
 
-async function zeigeGrundstueck(o) {
+async function zeigeGrundstueck(o, bekannt) {
   const p = $('grundstueck'); p.textContent = 'Grundstück wird gesucht …';
-  const zeichne = (d) => karte.then((k) => { if (ort === o) k?.grenze(d); });
-  zeichne(null);
+  const zeichne = (g) => karte.then((k) => { if (ort === o) k?.grenze(g && geojson(g.eigene), g && geojson(g.nachbarn)); });
+  if (!bekannt) zeichne(null);
   try {
-    const g = await grundstueck(o).catch((e) => { console.error(e); return null; }); if (ort !== o) return;
-    p.textContent = g ? `Flurstück ${g.eigene.map((f) => f.nummer).join(', ')}, auf der Karte rot umrandet.${g.art === 'punkt' ? ' Bitte prüfen, ob das Ihr Grundstück ist.' : ''} Grenzen: ${g.quelle}`
+    const g = bekannt || await grundstueck(o).catch((e) => { console.error(e); return null; }); if (ort !== o) return;
+    p.textContent = g ? `Auf der Karte rot umrandet (Flurstück ${g.eigene.map((f) => f.nummer).join(', ')}).${g.art === 'punkt' ? ' Bitte prüfen, ob das Ihr Grundstück ist.' : ''} Falsches Grundstück? Tippen Sie auf der Karte auf das richtige. Grenzen: ${g.quelle}`
       : 'Die Grundstücksgrenze ist hier gerade nicht verfügbar. Der Bericht enthält dann nur die Wassertiefen rund um die Adresse, ohne Grenze und Zufluss.';
-    if (g) zeichne(geojson(g));
+    if (g) zeichne(g);
   } catch { p.textContent = ''; }
 }
 
-function waehle(o) {
-  ort = o; $('treffer').replaceChildren(); $('meldung').textContent = `Gefunden: ${o.adresse}`;
+function waehle(o, g) {
+  ort = o; tippNr++; hinweis(o.verfuegbar ? TIPP : ''); $('treffer').replaceChildren(); $('meldung').textContent = `Gefunden: ${o.adresse}`;
   $('ort').textContent = o.adresse; $('kauf').hidden = false; $('fertig').hidden = true; $('seiten').replaceChildren(); $('zustimmung').checked = false; knopf();
   $('angebot').hidden = !o.verfuegbar; $('keinBericht').hidden = o.verfuegbar;
   $('keinBericht').textContent = `Für ${o.land || 'diese Adresse'} enthält die bundesweite Karte noch keine geprüften Wassertiefen. Eine leere Karte bedeutet hier nicht, dass keine Gefahr besteht.`;
-  karte.then((k) => { if (ort === o) k?.ort(o); });
-  if (o.verfuegbar) zeigeGrundstueck(o); else $('grundstueck').textContent = '';
+  if (!g) karte.then((k) => { if (ort === o) k?.ort(o); });
+  if (o.verfuegbar) zeigeGrundstueck(o, g); else $('grundstueck').textContent = '';
 }
+
+// Grundstück durch Tippen auf die Karte wählen. Klappt das nicht, bleibt die bisherige Auswahl bestehen.
+const TIPP = 'Anderes Grundstück? Tippen Sie es auf der Karte an.';
+let tippNr = 0;
+function hinweis(text, fertig) { $('kartenInfo').textContent = text; $('zumBericht').hidden = !fertig; }
+async function tippen({ lon, lat, nah }) {
+  if (!nah) { hinweis('Bitte näher heranzoomen, bis einzelne Häuser zu sehen sind. Dann das Grundstück antippen.'); return; }
+  const nr = ++tippNr; const vorher = ort; const k = await karte; k.marke({ lon, lat }); hinweis('Grundstück wird gesucht …');
+  try {
+    const o = await holen(`/api/punkt?p=${lon.toFixed(6)},${lat.toFixed(6)}`); if (nr !== tippNr) return;
+    if (!o.verfuegbar) throw new Error(`Für ${o.land || 'diese Stelle'} gibt es noch keinen Bericht.`);
+    const g = await grundstueck(o).catch((e) => { console.error(e); throw new Error('Die Grundstücksgrenzen sind hier gerade nicht abrufbar. Bitte die Adresse oben eingeben.'); }); if (nr !== tippNr) return;
+    if (!g) throw new Error('Hier wurde kein Grundstück gefunden, zum Beispiel weil es eine Straße ist. Bitte direkt auf das Grundstück tippen.');
+    if (zuGross(g)) throw new Error('Diese Fläche ist für den Bericht zu groß. Möglich sind Grundstücke bis rund 370 m Länge.');
+    waehle({ ...o, adresse: ortName(o, g) }, g); hinweis(`Ausgewählt: ${ort.adresse}`, true);
+  } catch (err) { if (nr === tippNr) { hinweis(err.message); k.marke(vorher); } }
+}
+$('zumBericht').addEventListener('click', () => $('kauf').scrollIntoView({ behavior: 'smooth', block: 'start' }));
 const knopf = () => { $('kaufen').disabled = !($('zustimmung').checked && info.kaufMoeglich); };
 $('zustimmung').addEventListener('change', knopf);
 
@@ -72,7 +96,7 @@ $('kaufen').addEventListener('click', async () => {
       $('meldung').textContent = 'Wir prüfen kurz, ob der Bericht erstellt werden kann …';
       await (await import('./bericht.js')).bericht(ort, true).catch((e) => { console.error(e); throw new Error('Der Bericht lässt sich gerade nicht erstellen. Es wurde nichts berechnet. Bitte später erneut versuchen.'); });
     }
-    location.href = (await holen('/api/kauf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adresse: ort.adresse, zustimmung: true }) })).url;
+    location.href = (await holen('/api/kauf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...(ort.punkt ? { punkt: `${ort.lon},${ort.lat}` } : { adresse: ort.adresse }), zustimmung: true }) })).url;
   } catch (err) { $('meldung').textContent = err.message; knopf(); }
 });
 

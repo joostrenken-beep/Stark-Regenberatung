@@ -14,11 +14,13 @@ button:disabled{background:#6b7a86;cursor:not-allowed}:focus-visible{outline:3px
 .flaeche{display:flex;gap:20px;margin:20px 0;flex-wrap:wrap}.karte{position:relative;flex:2 1 440px;min-width:0}#karte{height:520px;border-radius:10px}
 .szenario{position:absolute;top:10px;left:10px;display:flex;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px #0003}
 .szenario button{background:#fff;color:var(--dunkel);border-radius:0;padding:8px 12px;font-size:15px}.szenario [aria-pressed=true]{background:var(--blau);color:#fff}
-.legende{position:absolute;left:10px;top:290px;background:#fffffff0;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5}.legende i{display:inline-block;width:12px;height:12px;margin-right:7px;border:1px solid #8aa}
+.legende{pointer-events:none;position:absolute;left:10px;top:290px;background:#fffffff0;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5}.legende i{display:inline-block;width:12px;height:12px;margin-right:7px;border:1px solid #8aa}
 aside{flex:1 1 280px;background:var(--hell);border-radius:10px;padding:20px;align-self:flex-start}aside ul{padding-left:20px}.klein{font-size:14px}.preis{font-size:28px;font-weight:700;margin:.3em 0}
 .haken{display:flex;gap:10px;align-items:flex-start;margin:14px 0}.haken input{width:20px;height:20px;flex:none;margin-top:3px}
 .hinweis{max-width:44em;margin:36px 0}footer{display:flex;gap:10px 28px;flex-wrap:wrap;font-size:14px;border-top:1px solid var(--rand)}a{color:var(--blau)}
 @media(max-width:800px){.flaeche aside{order:-1;flex-basis:100%}}
-@media(max-width:600px){.karte{flex-basis:100%}#karte{height:420px}.legende{font-size:12px;top:200px}}
+@media(max-width:600px){.karte{flex-basis:100%}#karte{height:420px}.legende{position:static;display:flex;flex-wrap:wrap;gap:2px 14px;padding:8px 0 0}}
 #seiten canvas{display:block;width:100%;max-width:900px;margin:0 auto 16px;border:1px solid var(--rand)}.zweit{background:#fff;color:var(--blau);border:1px solid var(--blau)}
 .modell{font-size:14px;margin:8px 0 0}
+.auswahl{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;background:var(--hell);border-radius:8px;padding:10px 14px;margin-top:10px}.auswahl p{margin:0;flex:1 1 220px;font-weight:600;font-size:16px}
+.luecke{background:#fff3cd;border-radius:8px;padding:10px 14px;margin:10px 0 0;font-size:15px}

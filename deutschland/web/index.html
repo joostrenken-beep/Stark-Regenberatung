@@ -29,7 +29,7 @@
 <main>
   <section class="kopf">
     <h1>Wie hoch steht das Wasser bei Starkregen?</h1>
-    <p>Geben Sie Ihre Adresse ein. Die Karte zeigt die amtlich berechneten Wassertiefen für fast ganz Deutschland.</p>
+    <p>Geben Sie Ihre Adresse ein oder tippen Sie Ihr Grundstück auf der Karte an. Die Karte zeigt die amtlich berechneten Wassertiefen für fast ganz Deutschland.</p>
     <form id="suche"><label for="q">Straße, Hausnummer und Ort</label>
       <div class="zeile"><input id="q" name="q" autocomplete="street-address" required minlength="5" placeholder="z. B. Am Markt 21, Bremen"><button>Adresse prüfen</button></div></form>
     <p id="meldung" role="status"></p><ul id="treffer"></ul>
@@ -38,6 +38,8 @@
     <div class="karte"><div id="karte" aria-label="Karte der Wassertiefen"></div>
       <div class="szenario" role="group" aria-label="Szenario"><button data-s="agw" aria-pressed="false">100-jährlich</button><button data-s="extrem" aria-pressed="true">Extrem</button></div>
       <div id="legende" class="legende"></div>
+      <p id="luecke" class="luecke" role="status" hidden></p>
+      <div class="auswahl"><p id="kartenInfo" role="status">Sie können Ihr Grundstück auch direkt auf der Karte antippen. Zoomen Sie dafür nah heran.</p><button id="zumBericht" type="button" hidden>Zum Bericht</button></div>
       <p class="modell">Berechnete Modellwerte, keine Messungen. Sehr hohe Werte, etwa in Unterführungen oder Innenhöfen, können durch das Modell bedingt sein.</p></div>
     <aside id="kauf" hidden>
       <h2 id="ort"></h2><p id="grundstueck" class="klein" role="status"></p>

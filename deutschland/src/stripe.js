@@ -31,6 +31,7 @@ export function checkoutDaten({ ort, preisCent, ursprung }) {
     'metadata[produkt]': 'starkregen-bericht',
     'metadata[lon]': String(ort.lon), 'metadata[lat]': String(ort.lat),
     'metadata[land]': ort.land, 'metadata[strasse]': ort.strasse.slice(0, 200), 'metadata[nr]': ort.nr.slice(0, 40), 'metadata[adresse]': ort.adresse.slice(0, 480),
+    'metadata[plzOrt]': (ort.plzOrt || '').slice(0, 200), 'metadata[punkt]': ort.punkt ? '1' : '0',
     'metadata[widerruf_zugestimmt]': new Date().toISOString(),
   };
 }
