@@ -19,6 +19,8 @@ export function gebietAusschnitt({ n, zelle, x0, y1, gebiet, eigen }) {
 
 const flaeche = (m2) => (m2 >= 10000 ? `${(m2 / 10000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} ha` : `${(Math.round(m2 / 10) * 10).toLocaleString('de-DE')} m²`);
 
+const m2Text = (m2) => (m2 < 100 ? `${Math.max(1, Math.round(m2))} m²` : flaeche(m2));
+
 // Strecke auf das Kartenfeld zuschneiden (Liang-Barsky)
 function kappe([x1, y1], [x2, y2], [l, u, r, o]) {
   let t0 = 0; let t1 = 1; const dx = x2 - x1; const dy = y2 - y1;
@@ -86,16 +88,22 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grun
     szenarien.forEach((s, k) => {
       const e = wert(s); const farbe = KLASSEN[e.stufe].rgb;
       seite.drawRectangle({ x: spalten[k + 1], y: y - 1, width: 10, height: 10, color: farbe ? c(farbe) : rgb(1, 1, 1), borderColor: GRAU, borderWidth: 0.5 });
-      seite.drawText(e.text, { x: spalten[k + 1] + 16, y, size: 10.5, font, color: DUNKEL });
+      seite.drawText(e.stufe ? `${e.text}, ${m2Text(e.m2)}` : e.text, { x: spalten[k + 1] + 16, y, size: 10.5, font, color: DUNKEL });
     });
     y -= 18;
   });
   y -= 4;
   const bereich = grundstueck ? 'auf dem Grundstück' : 'im Umkreis von 15 m';
   const cm = szenarien.filter((s) => Number.isFinite(s.cmMax));
-  if (cm.length) text(`Höchster abgefragter Einzelwert ${bereich}: ${cm.map((s) => `${Math.round(s.cmMax)} cm (${s.name})`).join(', ')}. Stichprobe an den tiefsten Stellen, einzelne Punkte können darüber liegen.`);
+  if (cm.length) text(`Höchster abgefragter Einzelwert dieser Klasse ${bereich}: ${cm.map((s) => `${Math.round(s.cmMax)} cm (${s.name})`).join(', ')}. Das ist eine Stichprobe, einzelne Punkte können darüber liegen.`);
+  // Kleine, tiefere Flecken nicht verschweigen: für das Grundstück und den größten Umkreis nennen
+  const spitzen = [zeilen[0], zeilen[zeilen.length - 1]].map(([name, wert]) => {
+    const p = szenarien.map((s) => wert(s).spitze).filter(Boolean).sort((a, b) => b.stufe - a.stufe)[0];
+    return p && p.stufe > Math.max(...szenarien.map((s) => wert(s).stufe)) && `${name.replace('Ihr Grundstück', 'auf Ihrem Grundstück').replace(/^(Umkreis )?(\d+ m)$/, 'im Umkreis von $2')} bis zur Klasse „${p.text}“ (${m2Text(p.m2)})`;
+  }).filter(Boolean);
+  if (spitzen.length) text(`Einzelne Punkte: Auf sehr kleinen Flecken zeigt die Karte auch größere Tiefen, ${spitzen.join(' und ')}. Das können enge Lücken zwischen Gebäuden, Schächte oder Ungenauigkeiten der Simulation sein.`, { size: 9 });
   if (cm.length === 2 && cm[1].cmMax < cm[0].cmMax) text('Dass der Wert im extremen Ereignis hier niedriger ist, steht so in der amtlichen Karte.', { size: 9, color: GRAU });
-  text('Angegeben ist jeweils die höchste Wassertiefen-Klasse, die in dem Bereich vorkommt. '
+  text('Angegeben ist jeweils die höchste Wassertiefen-Klasse, die in dem Bereich auf zusammen mindestens 10 m² vorkommt (in Bereichen unter 100 m²: auf 10 % der Fläche), dazu die Fläche ab dieser Tiefe. '
     + szenarien.map((s) => `${s.name}: ${s.info}.`).join(' '), { size: 9, color: GRAU });
 
   const basis = basisPng ? await pdf.embedPng(basisPng) : null;
@@ -153,10 +161,11 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grun
   const max = Math.max(...szenarien.map((s) => s.bereich.stufe));
   const Wo = grundstueck ? 'Auf dem Grundstück' : 'Im Umkreis von 15 m';
   text(max === 0
-    ? `${Wo} zeigt die Karte in beiden Szenarien keine Wassertiefen ab 10 cm. Das ist kein Nachweis, dass kein Schaden entstehen kann: Rückstau aus dem Kanal, Dachentwässerung und kleine Geländekanten sind nicht abgebildet.`
+    ? `${Wo} zeigt die Karte in beiden Szenarien ${szenarien.some((s) => s.bereich.spitze) ? 'höchstens auf sehr kleinen Flecken' : 'keine'} Wassertiefen ab 10 cm. Das ist kein Nachweis, dass kein Schaden entstehen kann: Rückstau aus dem Kanal, Dachentwässerung und kleine Geländekanten sind nicht abgebildet.`
     : `${Wo} zeigt die Karte Wassertiefen der Klasse „${KLASSEN[max].text}“. Prüfen Sie vor Ort, ob Wasser von dort Kellerfenster, Lichtschächte, Türen oder Garagenzufahrten erreichen kann.`);
   const weit = Math.max(...szenarien.map((s) => s.umkreise[2].stufe));
   if (weit > max) text(`Im weiteren Umkreis bis 50 m kommen höhere Werte vor, bis zur Klasse „${KLASSEN[weit].text}“.`);
+  if (Math.max(max, weit, ...szenarien.map((s) => s.umkreise[2].spitze?.stufe || 0)) >= 5) text('Zu den Tiefen über 2 Meter: Solche Werte kommen in der Karte meist in Unterführungen und Tunneleinfahrten, in Bächen und Gräben oder in rundum bebauten Innenhöfen vor. Die Simulation lässt das Wasser dort stehen, weil Kanalnetz und Versickerung fehlen. Der Wert beschreibt die tiefste Stelle, nicht automatisch die Wasserhöhe am Haus. Liegt sie auf Ihrem Grundstück, sehen Sie sich die Stelle vor Ort genau an.');
   if (grundstueck) text(grundstueck.art === 'anschrift'
     ? 'Das Grundstück wurde über die Anschrift im Liegenschaftskataster gefunden. Gehören weitere Flurstücke dazu, sind sie hier nicht berücksichtigt.'
     : 'Das Grundstück wurde über die Lage des Adresspunkts zugeordnet, weil die Anschrift im Kataster nicht eindeutig zu finden war. Bitte prüfen Sie, ob die rote Linie Ihr Grundstück zeigt.');
@@ -171,7 +180,7 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grun
   text('Die Hinweiskarte ist eine Simulation und eine erste Orientierung. Kanalnetz und Versickerung sind darin vernachlässigt. Hochwasser aus Flüssen ist ein eigenes Thema und hier nicht bewertet. Für kleinräumige Fragen gehen Karten der Kommune vor.');
   text('Dieser Bericht gibt die öffentlichen Daten wieder. Er ersetzt weder ein Gutachten noch eine Ortsbegehung und begründet keine Verbindlichkeit. Angaben ohne Gewähr.');
   titel('Quellen');
-  text(`Hinweiskarte Starkregengefahren: © BKG (${datum.getFullYear()}) dl-de/by-2-0, Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_hwk_srg.pdf. Lizenztext: https://www.govdata.de/dl-de/by-2-0. Daten bearbeitet: Farben der Karte in Tiefenklassen übersetzt und je Umkreis zusammengefasst.`, { size: 9 });
+  text(`Hinweiskarte Starkregengefahren: © BKG (${datum.getFullYear()}) dl-de/by-2-0, Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_hwk_srg.pdf. Lizenztext: https://www.govdata.de/dl-de/by-2-0. Daten bearbeitet: Farben der Karte in Tiefenklassen übersetzt und je Bereich zusammengefasst, Flecken unter 10 m² getrennt genannt.`, { size: 9 });
   if (grundstueck) text(`Grundstücksgrenzen: ${grundstueck.quelle}. Keine amtliche Auskunft, die Grenzen sind nicht für Vermessungszwecke geeignet.`, { size: 9 });
   if (zufluss) text('Geländemodell: DGM1 der Landesvermessungen, bereitgestellt über Mapterhorn, Quellen und Lizenzen: https://mapterhorn.com/attribution. Daten bearbeitet.', { size: 9 });
   if (basis) text(`Hintergrundkarte: © basemap.de / BKG (${datum.getFullYear()}), CC BY 4.0.`, { size: 9 });
