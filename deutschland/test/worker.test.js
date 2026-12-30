@@ -7,7 +7,7 @@ import { worker } from '../src/app.js';
 import { erstelleBericht } from '../src/berichtDaten.js';
 import { abfluss, zufluss } from '../src/einzugsgebiet.js';
 import { enthaelt, lagePasst, leseGeojson, leseGml, waehle } from '../src/flurstueck.js';
-import { ladeBild, auswerten, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
+import { ladeBild, auswerten, klasseAusFlaeche, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
 const echt = globalThis.fetch;
 afterEach(() => { globalThis.fetch = echt; });
@@ -106,7 +106,7 @@ test('Hängender Kartendienst: der zweite Versuch rettet das Bild, Dauerfehler w
   const png = () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }); let n = 0;
   const haengt = (u, { signal }) => (n++ ? Promise.resolve(png()) : new Promise((_, r) => { signal.addEventListener('abort', () => r(signal.reason)); }));
   assert.deepEqual(await ladeBild('x', haengt, { abstand: 20 }), new Uint8Array([1])); assert.equal(n, 2);
-  let m = 0; await assert.rejects(ladeBild('x', async () => { m++; return new Response('', { status: 503 }); }, { abstand: 20 }), /503/); assert.equal(m, 4);
+  let m = 0; await assert.rejects(ladeBild('x', async () => { m++; return new Response('', { status: 503 }); }, { abstand: 20 }), /503/); assert.equal(m, 7);
 });
 test('Flurstücke als GeoJSON (NRW)', () => {
   const ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
@@ -121,4 +121,11 @@ test('Suche: Hausnummer mit Buchstabe, fehlende Hausnummer, Ausfall', async () =
   assert.match((await (await ruf('/api/suche?q=Weg 99, 28195 Ort')).json()).fehler, /Hausnummer fehlt/);
   assert.match((await (await ruf('/api/suche?q=Weg, 28195 Ort')).json()).fehler, /auch die Hausnummer/);
   globalThis.fetch = async () => { throw new Error('weg'); }; assert.equal((await ruf('/api/suche?q=Weg 1, Ort')).status, 502);
+});
+test('Kleine Flecken bestimmen die Klasse nicht, werden aber genannt', () => {
+  const k = klasseAusFlaeche([5000, 300, 40, 0, 0, 0, 3]);
+  assert.equal(k.stufe, 2); assert.equal(k.m2, 43); assert.deepEqual(k.spitze, { stufe: 6, text: 'über 4 m', m2: 3 });
+  assert.equal(klasseAusFlaeche([5000, 0, 0, 0, 0, 4, 6]).stufe, 5); // zusammen 10 m² ab 2 m
+  assert.equal(klasseAusFlaeche([40, 0, 0, 5, 0, 0, 0]).stufe, 3); // kleiner Bereich: 10 % genügen
+  const leer = klasseAusFlaeche([100, 0, 0, 0, 0, 0, 0]); assert.equal(leer.stufe, 0); assert.equal(leer.spitze, null);
 });

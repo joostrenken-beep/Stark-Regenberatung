@@ -57,11 +57,12 @@ export function kartenUrl(basis, layer, box, px, transparent = true) {
 
 // Der Dienst lässt einzelne Anfragen gelegentlich hängen, eine zweite Anfrage kommt dann meist sofort durch.
 // Deshalb startet nach kurzer Zeit ein weiterer Versuch, ohne den ersten aufzugeben. Die erste gute Antwort zählt.
-export async function ladeBild(url, holen = fetch, { abstand = 3000, versuche = 4, grenze = 15000 } = {}) {
+export async function ladeBild(url, holen = fetch, { abstand = 2500, versuche = 7, grenze = 6000 } = {}) {
   const abbrueche = []; let grund = '';
   const versuch = async () => {
     const ab = new AbortController(); const uhr = setTimeout(() => ab.abort(), grenze); abbrueche.push(() => { clearTimeout(uhr); ab.abort(); });
     const r = await holen(url, { signal: ab.signal });
+    clearTimeout(uhr); // Die Grenze gilt bis zur Antwort, der Download darf auf langsamen Leitungen länger dauern
     // WMS-Fehler kommen teils mit Status 200 als XML
     if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/png')) throw new Error(r.status);
     return new Uint8Array(await r.arrayBuffer());
@@ -107,26 +108,37 @@ export function stufenRaster(png) {
   return { width, height, stufen: out };
 }
 
+// Eine Tiefe zählt erst, wenn sie zusammen auf mindestens 10 m² vorkommt (bei Bereichen unter 100 m² auf 10 % der Fläche).
+// Sonst bestimmt ein einzelner Bildpunkt den Bericht. Kleinere, tiefere Flecken bleiben als `spitze` erhalten und werden genannt.
+export const MINDESTFLAECHE = 10;
+export function klasseAusFlaeche(anzahl, m2JeBildpunkt = 1) {
+  const gesamt = anzahl.reduce((a, b) => a + b, 0) * m2JeBildpunkt; const schwelle = Math.min(MINDESTFLAECHE, gesamt / 10);
+  const ab = anzahl.map((_, s) => anzahl.slice(s).reduce((a, b) => a + b, 0) * m2JeBildpunkt); // Fläche ab dieser Klasse
+  let stufe = 0; let hoechste = 0;
+  for (let s = 1; s < anzahl.length; s++) { if (ab[s] > 0) hoechste = s; if (ab[s] > 0 && ab[s] >= schwelle) stufe = s; }
+  return { stufe, text: KLASSEN[stufe].text, m2: stufe ? ab[stufe] : 0,
+    spitze: hoechste > stufe ? { stufe: hoechste, text: KLASSEN[hoechste].text, m2: ab[stufe + 1] } : null };
+}
+
 export function auswerten({ width, height, stufen }, meterProPixel = 1) {
   const cx = width / 2; const cy = height / 2;
   return RADIEN.map((radius) => {
-    let hoechste = 0; let nass = 0; let n = 0;
+    const anzahl = KLASSEN.map(() => 0);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) * meterProPixel > radius) continue;
-      const s = stufen[y * width + x];
-      n++; if (s) nass++; if (s > hoechste) hoechste = s;
+      if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) * meterProPixel <= radius) anzahl[stufen[y * width + x]]++;
     }
-    return { radius, stufe: hoechste, text: KLASSEN[hoechste].text, anteilNass: n ? nass / n : 0 };
+    return { radius, ...klasseAusFlaeche(anzahl, meterProPixel ** 2) };
   });
 }
 
-// Bildpunkte der höchsten Klasse im Umkreis, gleichmäßig ausgedünnt. Höchstens 4 je Szenario,
+// Bildpunkte der höchsten Klasse (bis `hoechsteStufe`) im Bereich, gleichmäßig ausgedünnt. Höchstens 4 je Szenario,
 // damit der Kartendienst nicht unnötig belastet wird.
-export function tiefstePunkte({ width, height, stufen }, innen, hoechstens = 4) {
+export function tiefstePunkte({ width, height, stufen }, innen, hoechstens = 4, hoechsteStufe = Infinity) {
   let max = 1; let punkte = [];
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (!innen(x, y)) continue;
     const s = stufen[y * width + x];
+    if (s > hoechsteStufe) continue;
     if (s > max) { max = s; punkte = []; }
     if (s === max) punkte.push([x, y]);
   }
@@ -150,17 +162,18 @@ export async function standortDaten(lon, lat, { holen = fetch, wms = WMS, eigene
   const innen = maske ? (x, y) => maske[y * kante + x] : (x, y) => Math.hypot(x + 0.5 - kante / 2, y + 0.5 - kante / 2) <= 15;
   const roh = await Promise.all(SZENARIEN.map(async (s) => {
     const png = await ladeBild(kartenUrl(wms, LAYER[s.id], box, kante), holen);
-    return { s, png, raster: stufenRaster(png) };
+    const raster = stufenRaster(png); const anzahl = KLASSEN.map(() => 0);
+    raster.stufen.forEach((k, c) => { if (innen(c % kante, (c / kante) | 0)) anzahl[k]++; });
+    return { s, png, raster, bereich: klasseAusFlaeche(anzahl) };
   }));
   // Beide Szenarien an denselben Punkten abfragen, damit die Werte vergleichbar sind
-  const punkte = [...new Map(roh.flatMap((r) => tiefstePunkte(r.raster, innen)).map((p) => [p.join(), p])).values()];
-  return Promise.all(roh.map(async ({ s, png, raster }) => {
-    let stufe = 0; let nass = 0;
-    raster.stufen.forEach((k, c) => { if (innen(c % kante, (c / kante) | 0)) { if (k) nass++; if (k > stufe) stufe = k; } });
+  const punkte = [...new Map(roh.flatMap((r) => tiefstePunkte(r.raster, innen, 4, r.bereich.stufe)).map((p) => [p.join(), p])).values()];
+  return Promise.all(roh.map(async ({ s, png, raster, bereich }) => {
+    const { stufe } = bereich;
     // Zentimeterwerte sind eine Ergänzung: Fällt die Punktabfrage aus, bleibt der Bericht bei den Klassen.
     const werte = stufe ? await Promise.all(punkte.map((p) => tiefeCm(wms, LAYER[s.id], box, kante, p, holen).catch(() => tiefeCm(wms, LAYER[s.id], box, kante, p, holen)).catch(() => null))) : [];
     // Nur Werte übernehmen, die zur Farbe der Karte passen (Bildpunkte liegen teils auf Zellgrenzen)
     const cm = werte.filter((v) => v !== null && v >= KLASSEN[stufe].abCm && v <= (KLASSEN[stufe + 1]?.abCm ?? Infinity));
-    return { ...s, png, kante, umkreise: auswerten(raster), bereich: { stufe, text: KLASSEN[stufe].text, nassM2: nass }, cmMax: cm.length ? Math.max(...cm) : null };
+    return { ...s, png, kante, umkreise: auswerten(raster), bereich, cmMax: cm.length ? Math.max(...cm) : null };
   }));
 }
