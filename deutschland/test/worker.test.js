@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import { worker } from '../src/app.js';
 import { erstelleBericht } from '../src/berichtDaten.js';
 import { abfluss, zufluss } from '../src/einzugsgebiet.js';
-import { enthaelt, lagePasst, leseGeojson, leseGml, waehle } from '../src/flurstueck.js';
+import { enthaelt, himmelsrichtung, lagePasst, leseGeojson, leseGml, nachbarName, waehle } from '../src/flurstueck.js';
 import { ladeBild, auswerten, klasseAusFlaeche, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
 const echt = globalThis.fetch;
@@ -79,6 +79,14 @@ test('Hang nach Süden: Wasser kommt nur von Norden', () => {
   const e = zufluss({ n, zelle, x0: 0, y1: 100, h }, eigene, [nord, sued]);
   assert.equal(e.eigenM2, 400); assert.equal(e.aussenM2, 800); // Streifen 20 m breit, 40 m lang
   assert.deepEqual(e.ueber.map((u) => [u.nummer, u.m2]), [['Nord', 800]]); assert.ok(e.randBeruehrt);
+  const [u] = e.ueber; assert.ok(enthaelt(u.ringe, ...u.von)); assert.ok(enthaelt(eigene[0].ringe, ...u.nach)); assert.equal(himmelsrichtung(u.von, [50, 50]), 'Norden');
+});
+test('Nachbarn werden mit Adresse statt Flurstücksnummer benannt', () => {
+  const ringe = [[]];
+  assert.equal(nachbarName({ lage: 'Aweg 33', ringe }), 'Nachbargrundstück Aweg 33'); assert.equal(nachbarName({ lage: 'Aweg', strasse: true, ringe }), 'Straße oder Weg: Aweg');
+  assert.equal(nachbarName({ lage: 'Aweg', ringe }), 'Fläche ohne Hausnummer (Aweg)'); assert.equal(nachbarName({ lage: 'ohne Lage', ringe }), 'Nachbargrundstück');
+  assert.equal(nachbarName({ lage: 'Aweg 1, 2, 3, 4', ringe }), 'Nachbargrundstück Aweg 1, 2, 3 und weitere'); assert.equal(nachbarName({}), 'Angrenzende Fläche');
+  assert.equal(himmelsrichtung([0, 0], [10, 10]), 'Südwesten'); assert.equal(himmelsrichtung([20, 10], [10, 10]), 'Osten');
 });
 test('Senke wird gefüllt und jede Zelle hat einen Abfluss zum Rand', () => {
   const n = 20; const h = new Float64Array(n * n).fill(10); h[10 * n + 10] = 5;

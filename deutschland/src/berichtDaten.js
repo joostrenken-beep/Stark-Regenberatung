@@ -1,5 +1,5 @@
 // Sammelt alle Angaben für den Bericht. Läuft im Browser des Kunden, die Dienste erlauben den direkten Abruf (CORS).
-import { berichtPdf, gebietAusschnitt } from './bericht.js';
+import { berichtPdf, gebietAusschnitt, nahAusschnitt } from './bericht.js';
 import { einzugsgebiet } from './einzugsgebiet.js';
 import { grundstueck } from './flurstueck.js';
 import { WMS_BASIS, bbox, kanteFuer, kartenUrl, ladeBild, standortDaten } from './hinweiskarte.js';
@@ -16,8 +16,9 @@ export async function berichtDaten(ort, decodeWebp) {
     g ? einzugsgebiet(g, { decodeWebp }).catch((e) => { console.error(e); return null; }) : null,
   ]);
   const ausschnitt = zufluss && gebietAusschnitt(zufluss);
-  const zuflussBasis = ausschnitt && await basisKarte(ausschnitt.box, 1100);
-  return { ...ort, szenarien, box, grundstueck: g, zufluss, ausschnitt, basisPng, zuflussBasis };
+  const nah = zufluss && nahAusschnitt(zufluss.nah || zufluss, g.eigene);
+  const [zuflussBasis, nahBasis] = await Promise.all([ausschnitt, nah].map((a) => a && basisKarte(a.box, 1100)));
+  return { ...ort, szenarien, box, grundstueck: g, zufluss, ausschnitt, nah, basisPng, zuflussBasis, nahBasis };
 }
 
 export const erstelleBericht = async (ort, muster, decodeWebp) => berichtPdf({ ...await berichtDaten(ort, decodeWebp), muster });
