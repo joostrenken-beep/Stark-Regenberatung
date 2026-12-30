@@ -22,7 +22,7 @@ const melde = (e) => { console.error(e); if (!$('meldung').textContent || /läuf
 addEventListener('error', (e) => { if (e.error) melde(e.error); }); addEventListener('unhandledrejection', (e) => melde(e.reason));
 
 let aktiv = 'extrem';
-const karte = import('./karte.js').then((m) => m.starteKarte(() => aktiv, tippen)).catch((e) => {
+const karte = import('./karte.js').then((m) => m.starteKarte(() => aktiv, tippen, () => { $('luecke').hidden = false; })).catch((e) => {
   console.error(e); $('karte').textContent = 'Die Karte lässt sich in diesem Browser nicht anzeigen. Suche und Bericht funktionieren trotzdem.'; return null;
 });
 

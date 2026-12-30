@@ -23,3 +23,4 @@ aside{flex:1 1 280px;background:var(--hell);border-radius:10px;padding:20px;alig
 #seiten canvas{display:block;width:100%;max-width:900px;margin:0 auto 16px;border:1px solid var(--rand)}.zweit{background:#fff;color:var(--blau);border:1px solid var(--blau)}
 .modell{font-size:14px;margin:8px 0 0}
 .auswahl{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;background:var(--hell);border-radius:8px;padding:10px 14px;margin-top:10px}.auswahl p{margin:0;flex:1 1 220px;font-weight:600;font-size:16px}
+.luecke{background:#fff3cd;border-radius:8px;padding:10px 14px;margin:10px 0 0;font-size:15px}
