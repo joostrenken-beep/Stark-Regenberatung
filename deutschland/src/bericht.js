@@ -77,6 +77,8 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grun
   };
 
   titel('Was die amtliche Karte zeigt');
+  text('Alle Wassertiefen sind berechnete Modellwerte, keine Messungen und keine Vorhersage.', { f: fett, nach: 2 });
+  text('Sie stammen aus einer Computersimulation des Bundes und der Länder. Vor allem sehr hohe Werte können durch das Modell bedingt sein und in Wirklichkeit deutlich niedriger ausfallen.', { nach: 10 });
   const spalten = [50, 215, 380];
   const kopf = [grundstueck ? 'Bereich' : 'Umkreis um den Adresspunkt', ...szenarien.map((s) => s.name)];
   kopf.forEach((t, i) => seite.drawText(t, { x: spalten[i], y, size: 9.5, font: fett, color: DUNKEL }));
@@ -165,7 +167,7 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grun
     : `${Wo} zeigt die Karte Wassertiefen der Klasse „${KLASSEN[max].text}“. Prüfen Sie vor Ort, ob Wasser von dort Kellerfenster, Lichtschächte, Türen oder Garagenzufahrten erreichen kann.`);
   const weit = Math.max(...szenarien.map((s) => s.umkreise[2].stufe));
   if (weit > max) text(`Im weiteren Umkreis bis 50 m kommen höhere Werte vor, bis zur Klasse „${KLASSEN[weit].text}“.`);
-  if (Math.max(max, weit, ...szenarien.map((s) => s.umkreise[2].spitze?.stufe || 0)) >= 5) text('Zu den Tiefen über 2 Meter: Solche Werte kommen in der Karte meist in Unterführungen und Tunneleinfahrten, in Bächen und Gräben oder in rundum bebauten Innenhöfen vor. Die Simulation lässt das Wasser dort stehen, weil Kanalnetz und Versickerung fehlen. Der Wert beschreibt die tiefste Stelle, nicht automatisch die Wasserhöhe am Haus. Liegt sie auf Ihrem Grundstück, sehen Sie sich die Stelle vor Ort genau an.');
+  if (Math.max(max, weit, ...szenarien.map((s) => s.umkreise[2].spitze?.stufe || 0)) >= 5) text('Zu den Tiefen über 2 Meter: Solche Werte sind oft durch das Modell bedingt. Sie kommen in der Karte meist in Unterführungen und Tunneleinfahrten, in Bächen und Gräben oder in rundum bebauten Innenhöfen vor. Die Simulation lässt das Wasser dort stehen, weil Kanalnetz und Versickerung fehlen. Der Wert beschreibt die tiefste Stelle, nicht automatisch die Wasserhöhe am Haus. Liegt sie auf Ihrem Grundstück, sehen Sie sich die Stelle vor Ort genau an.');
   if (grundstueck) text(grundstueck.art === 'anschrift'
     ? 'Das Grundstück wurde über die Anschrift im Liegenschaftskataster gefunden. Gehören weitere Flurstücke dazu, sind sie hier nicht berücksichtigt.'
     : 'Das Grundstück wurde über die Lage des Adresspunkts zugeordnet, weil die Anschrift im Kataster nicht eindeutig zu finden war. Bitte prüfen Sie, ob die rote Linie Ihr Grundstück zeigt.');
@@ -177,7 +179,7 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grun
     'Deckt Ihre Versicherung Elementarschäden durch Starkregen und Rückstau ab?',
     'Hat Ihre Kommune eine eigene, genauere Starkregengefahrenkarte?']) text(`•  ${t}`, { nach: 2 });
   titel('Grenzen der Karte');
-  text('Die Hinweiskarte ist eine Simulation und eine erste Orientierung. Kanalnetz und Versickerung sind darin vernachlässigt. Hochwasser aus Flüssen ist ein eigenes Thema und hier nicht bewertet. Für kleinräumige Fragen gehen Karten der Kommune vor.');
+  text('Die Hinweiskarte ist eine Simulation und eine erste Orientierung. Die Wassertiefen darin sind berechnet und nicht gemessen. Kanalnetz und Versickerung sind darin vernachlässigt. Hochwasser aus Flüssen ist ein eigenes Thema und hier nicht bewertet. Für kleinräumige Fragen gehen Karten der Kommune vor.');
   text('Dieser Bericht gibt die öffentlichen Daten wieder. Er ersetzt weder ein Gutachten noch eine Ortsbegehung und begründet keine Verbindlichkeit. Angaben ohne Gewähr.');
   titel('Quellen');
   text(`Hinweiskarte Starkregengefahren: © BKG (${datum.getFullYear()}) dl-de/by-2-0, Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_hwk_srg.pdf. Lizenztext: https://www.govdata.de/dl-de/by-2-0. Daten bearbeitet: Farben der Karte in Tiefenklassen übersetzt und je Bereich zusammengefasst, Flecken unter 10 m² getrennt genannt.`, { size: 9 });
