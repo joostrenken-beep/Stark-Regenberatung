@@ -216,7 +216,9 @@ export async function berichtPdf({ adresse, land, szenarien, basisPng, box, grun
   const weit = Math.max(...szenarien.map((s) => s.umkreise[2].stufe));
   if (weit > max) text(`Im weiteren Umkreis bis 50 m kommen höhere Werte vor, bis zur Klasse „${KLASSEN[weit].text}“.`);
   if (Math.max(max, weit, ...szenarien.map((s) => s.umkreise[2].spitze?.stufe || 0)) >= 5) text('Zu den Tiefen über 2 Meter: Solche Werte sind oft durch das Modell bedingt. Sie kommen in der Karte meist in Unterführungen und Tunneleinfahrten, in Bächen und Gräben oder in rundum bebauten Innenhöfen vor. Die Simulation lässt das Wasser dort stehen, weil Kanalnetz und Versickerung fehlen. Der Wert beschreibt die tiefste Stelle, nicht automatisch die Wasserhöhe am Haus. Liegt sie auf Ihrem Grundstück, sehen Sie sich die Stelle vor Ort genau an.');
-  if (grundstueck) text(grundstueck.art === 'anschrift'
+  if (grundstueck) text(grundstueck.art === 'karte'
+    ? 'Das Grundstück wurde auf der Karte ausgewählt. Gehören weitere Flächen dazu, sind sie hier nicht berücksichtigt.'
+    : grundstueck.art === 'anschrift'
     ? 'Das Grundstück wurde über die Anschrift im Liegenschaftskataster gefunden. Gehören weitere Flächen dazu, sind sie hier nicht berücksichtigt.'
     : 'Das Grundstück wurde über die Lage des Adresspunkts zugeordnet, weil die Anschrift im Kataster nicht eindeutig zu finden war. Bitte prüfen Sie, ob die rote Linie Ihr Grundstück zeigt.');
   else text('Der Adresspunkt liegt meist auf oder nahe am Gebäude, kann aber abweichen. Vergleichen Sie deshalb die Lage des roten Kreises mit Ihrem Grundstück.');

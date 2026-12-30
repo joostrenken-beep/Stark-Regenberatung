@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import { worker } from '../src/app.js';
 import { erstelleBericht } from '../src/berichtDaten.js';
 import { abfluss, zufluss } from '../src/einzugsgebiet.js';
-import { enthaelt, himmelsrichtung, lagePasst, leseGeojson, leseGml, nachbarName, waehle } from '../src/flurstueck.js';
+import { enthaelt, himmelsrichtung, lagePasst, leseGeojson, leseGml, nachbarName, ortName, waehle, zuGross } from '../src/flurstueck.js';
 import { ladeBild, auswerten, klasseAusFlaeche, bbox, stufenRaster, tiefstePunkte } from '../src/hinweiskarte.js';
 
 const echt = globalThis.fetch;
@@ -21,6 +21,7 @@ function mock({ land = 'Bremen', farbe = [110, 153, 255], bezahlt = 'paid', kart
   const rufe = [];
   globalThis.fetch = async (u, o) => {
     u = String(u); rufe.push({ u, o });
+    if (u.includes('/reverse')) return Response.json({ address: { ...treffer(land)[0].address, country_code: 'de' } });
     if (u.includes('nominatim')) return Response.json(treffer(land));
     if (u.includes('GetFeatureInfo')) return Response.json({ features: [{ properties: { Tiefe: 88 } }] });
     if (u.includes('wms_')) return new Response(png(farbe), { status: karte, headers: { 'content-type': 'image/png' } });
@@ -80,6 +81,19 @@ test('Hang nach Süden: Wasser kommt nur von Norden', () => {
   assert.equal(e.eigenM2, 400); assert.equal(e.aussenM2, 800); // Streifen 20 m breit, 40 m lang
   assert.deepEqual(e.ueber.map((u) => [u.nummer, u.m2]), [['Nord', 800]]); assert.ok(e.randBeruehrt);
   const [u] = e.ueber; assert.ok(enthaelt(u.ringe, ...u.von)); assert.ok(enthaelt(eigene[0].ringe, ...u.nach)); assert.equal(himmelsrichtung(u.von, [50, 50]), 'Norden');
+});
+test('Auf der Karte gewähltes Grundstück: Punkt wird geprüft, gekauft und wieder ausgegeben', async () => {
+  mock(); const o = await (await ruf('/api/punkt?p=8.81234567,53.07')).json();
+  assert.equal(o.punkt, true); assert.equal(o.adresse, 'Grundstück bei Teststraße 1, 28195 Ort'); assert.equal(o.strasse, ''); assert.equal(o.land, 'Bremen'); assert.equal(o.lon, 8.812346);
+  assert.equal((await ruf('/api/punkt?p=2.35,48.85')).status, 400); assert.equal((await ruf('/api/punkt?p=x')).status, 400);
+  const rufe = mock(); assert.equal((await ruf('/api/kauf', { punkt: '8.8,53.07', zustimmung: true })).status, 200);
+  const b = rufe.at(-1).o.body; assert.equal(b.get('metadata[punkt]'), '1'); assert.equal(b.get('metadata[lon]'), '8.8'); assert.equal(b.get('metadata[strasse]'), '');
+  mock({ land: 'Bayern' }); assert.equal((await ruf('/api/kauf', { punkt: '11.5,48.1', zustimmung: true })).status, 409);
+  mock(); const demo = { ...env, DEMO: '1' }; const { url } = await (await ruf('/api/kauf', { punkt: '8.8,53.07', zustimmung: true }, demo)).json();
+  assert.equal((await (await ruf(`/api/bericht${url.slice(1)}`, undefined, demo)).json()).ort.punkt, true);
+  const g = (lage, a = 20) => ({ eigene: [quadrat(0, 0, a, { lage })] });
+  assert.equal(ortName(o, g('Aweg 3')), 'Aweg 3, 28195 Ort'); assert.equal(ortName(o, g('Aweg')), o.adresse); assert.equal(ortName({ adresse: 'X' }, g('Aweg 3')), 'X');
+  assert.ok(zuGross(g('', 400))); assert.ok(!zuGross(g('', 100)));
 });
 test('Nachbarn werden mit Adresse statt Flurstücksnummer benannt', () => {
   const ringe = [[]];
